@@ -489,7 +489,7 @@ async function golpe(u, s, alvo) {
   const lista = R.emGrupo(s) ? R.alvos(luta, u, s) : [alvo];
   faixaGolpe(u, s); u.pose = s.mult ? 'ataque' : 'skill'; u.av = s.mult ? 10 : 3; cena.foco = [u, ...lista];
   if (!CALMO) { const x = (u.x + lista[0].x) / 2; tela.style.transformOrigin = `${x / W * 100}% 62%`; tela.style.transform = 'scale(1.14)'; }
-  await espera(190); Som.toca(s.fx);
+  await espera(Math.max(190, passoPreparo(u.tipo, vis(u)) * 2)); Som.toca(s.fx);
   for (const x of lista) cena.fx.push({ t: s.fx, x: x.x, t0: T, inv: u.lado === 'i' });
   await espera(90);
   await mostra(R.usa(luta, u, s, alvo), u);
@@ -585,7 +585,7 @@ function unidade(u, fora) {
   const d = u.lado === 'h' ? 1 : -1, x = u.x + u.avv * d, tremor = u.flash && T - u.flash < .2 ? Math.round(Math.sin(T * 90) * 2) : 0, andando = !u.caiu && !fora && Math.abs(xAlvoDe(u) - u.x) > 6;
   const fase = T * 1.8 + (u.id.charCodeAt(u.id.length - 1) % 7) * .3, pose = u.caiu ? 'hit' : u.pose || (andando ? 'anda' + (Math.floor(T * 8) % 4) : 'idle' + (Math.floor(fase) % 2));
   if (pose !== u.poseAnt) { u.poseAnt = pose; u.poseT = T; }
-  const prep = pose === 'ataque' && PREPARO[vis(u)], quadro_ = prep && prep[Math.floor((T - u.poseT) / .095)]; // ergue a arma antes do golpe
+  const passo = passoPreparo(u.tipo, vis(u)), prep = (pose === 'ataque' || pose === 'skill' && passo > 95) && PREPARO[vis(u)], quadro_ = prep && prep[Math.floor((T - u.poseT) * (rapido ? 2000 : 1000) / passo)]; // ergue a arma antes do golpe
   const alfa = u.caiu ? 1 - morto / .7 : u.nasce && T - u.nasce < .5 ? (T - u.nasce) * 2 : 1;
   sombra(x, u.tam > 1 ? 30 : 13);
   if (vez && vez.u === u) { const b = Math.floor(T * 3) % 2; ret(g, '#ffd35a', Math.round(x) - 13 - b, PES + 2, 4, 1); ret(g, '#ffd35a', Math.round(x) + 10 + b, PES + 2, 4, 1); }
