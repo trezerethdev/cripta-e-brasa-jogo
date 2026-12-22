@@ -977,6 +977,7 @@ const ACOES = {
     $('#base .desc').innerHTML = `<b>${u.nome} ${u.vida}/${u.max}</b><span>Defesa ${R.attr(u, 'defesa')}, Esquiva ${R.attr(u, 'esquiva')}, Resistência ${R.attr(u, 'resist')}${st ? `. ${st}` : ''}</span>`;
   },
   volta() { exp = null; fase = null; grupo.i = 0; [grupo.x, grupo.y] = ROTA[0]; telaEstrada(); },
+  comeca() { $('#janela').hidden = true; telaEstrada(); }, // Continuar da janela "A caravana seguiu"
   cenaMais() { if (hist && T - hist.t0 > .35) passaCena(); },
   cenaPula() { if (hist) fechaCena(); },
   retoma() { onde = E.desc.onde; expedicao(E.desc); },
