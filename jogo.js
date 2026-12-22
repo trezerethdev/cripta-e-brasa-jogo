@@ -482,7 +482,7 @@ async function luta_() {
   let res; const anota = q => { if (exp.escolhas) exp.escolhas.push(q); };
   while (!(res = R.fim(luta))) {
     const { u, ev, age } = R.proximo(luta); luta.atual = u; topoCripta();
-    if (ev.length) { painel(null); await mostra(ev, u); await espera(380); }
+    if (ev.length) { painel(null); await mostra(ev, u); await espera(380); endireita(); }
     if (!age || R.fim(luta)) continue;
     let d;
     if (u.lado === 'h' ? auto : luta.rival) await gastaChama(R.autoChama(luta, u), u);
@@ -536,6 +536,8 @@ function primeiroPlano() {
   for (const q of cena.fx) if (P.us.includes(q.u)) naFrente(q.u, () => desenhaFx(q.t, q.x, (T - q.t0) / .5, q.inv));
   if (P.dor && t >= 0 && t < .09 && !CALMO) { g.globalAlpha = P.crit ? .5 : .28; ret(g, '#fff4dc', 0, 0, W, ALT); g.globalAlpha = 1; }
 }
+// todo dano põe a pose de golpe levado, também o de veneno no começo do turno: quem mostra o dano chama isto no fim
+const endireita = () => { for (const x of cena.us) { if (x.vida > 0) x.pose = null; x.av = 0; } };
 async function golpe(u, s, alvo) {
   const d = u.lado === 'h' ? 1 : -1, lista = (R.emGrupo(s) ? R.alvos(luta, u, s) : [alvo]).sort((a, b) => (a.x - b.x) * d), pose = s.mult ? 'ataque' : 'skill', passo = passoPreparo(u.tipo, vis(u));
   faixaGolpe(u, s); u.pose = passo ? pose : 'idle0'; u.av = s.mult ? -5 : 0;
@@ -551,8 +553,7 @@ async function golpe(u, s, alvo) {
   await mostra(ev, u);
   await espera(crit ? 720 : 540);
   cena.perto.fim = T; await espera(170);
-  for (const x of cena.us) { if (x.vida > 0) x.pose = null; x.av = 0; }
-  cena.perto = null; comenta(u, ev); await espera(130);
+  endireita(); cena.perto = null; comenta(u, ev); await espera(130);
 }
 
 // ---------- falas ----------
