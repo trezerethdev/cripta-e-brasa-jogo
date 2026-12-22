@@ -87,10 +87,28 @@ const Som = (() => {
     try { falando?.stop(); } catch { /* já tinha acabado */ }
     const s = falando = ac.createBufferSource(), m = ac.createGain(); s.buffer = b; m.gain.value = VOLUME_VOZ; s.connect(m).connect(saida); manda(m, .18); abafa(v[2] + .12); s.start(ac.currentTime + .12, v[1], v[2]); // a música abre espaço antes da primeira sílaba
   }
+  // ---------- golpes gravados ----------
+  // tabela gerada por sfx_jogo.py: golpe -> variações [começo, duração, instante do impacto], em segundos. Golpe fora dela usa o som sintetizado
+  const GOLPES = {guarda:[[0.0,1.98,0.055],[2.28,2.51,0.055],[5.089,2.255,0.055]],arco:[[7.644,1.035,0.245],[8.978,0.89,0.21],[10.168,0.795,0.205]],escudada:[[11.262,0.83,0.155]],investida:[[12.392,0.895,0.19],[13.586,0.77,0.125],[14.656,0.735,0.125]],folego:[[15.69,1.275,0.235]],erra:[[17.265,0.575,0.04],[18.139,0.6,0.04],[19.039,0.5,0.04]]};
+  let gravados, noAr; const ultimo = {};
+  function baixaGolpes() {
+    if (gravados !== undefined) return; gravados = null;
+    fetch('sfx/guerreiro.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => { gravados = b; }).catch(() => { gravados = undefined; });
+  }
+  const corta = () => noAr?.gain.setTargetAtTime(0, ac.currentTime, .006);
+  // toca de modo que o impacto caia daqui a `em` segundos; devolve se tocou
+  function golpe(id, em) {
+    const l = GOLPES[id]; if (!l || !ac || !ligado) return false;
+    baixaGolpes(); if (!gravados) return false;
+    let i; do i = Math.floor(Math.random() * l.length); while (l.length > 1 && i === ultimo[id]); ultimo[id] = i;
+    const [ini, dur, impacto] = l[i], pula = Math.max(0, impacto - em), s = ac.createBufferSource(), m = ac.createGain();
+    s.buffer = gravados; m.gain.value = .7; s.connect(m).connect(saida); s.start(ac.currentTime + Math.max(0, em - impacto), ini + pula, dur - pula);
+    if (id !== 'erra') noAr = m; if (id === 'guarda') abafa(dur); return true;
+  }
   const api = {
-    inicia, voz, toca: n => { if (ac && ligado && FX[n]) FX[n](); }, musica: k => { if (k === quer) return; quer = k; if (ac && ligado) comeca(); },
-    prepara: ks => { if (ac && ligado) for (const k of ks) folha(k); },
-    liga(v) { ligado = v; if (geral) geral.gain.value = v ? .5 : 0; if (!ac) return; if (v) ac.resume(); v ? quer && !tocando && comeca() : some(.3); if (!v) try { falando?.stop(); } catch { /* já tinha acabado */ } },
+    inicia, voz, golpe, corta, toca: n => { if (ac && ligado && FX[n] && !(n === 'erra' && golpe('erra', .04))) FX[n](); }, musica: k => { if (k === quer) return; quer = k; if (ac && ligado) comeca(); },
+    prepara: ks => { if (!ac || !ligado) return; baixaGolpes(); for (const k of ks) folha(k); },
+    liga(v) { ligado = v; if (geral) geral.gain.value = v ? .5 : 0; if (!ac) return; if (v) ac.resume(); v ? quer && !tocando && comeca() : some(.3); if (!v) { corta(); try { falando?.stop(); } catch { /* já tinha acabado */ } } },
     pausa(p) { if (ac) p ? ac.suspend() : ac.resume(); anda(); },
   };
   return api;

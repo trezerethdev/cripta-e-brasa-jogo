@@ -541,15 +541,17 @@ const endireita = () => { for (const x of cena.us) { if (x.vida > 0) x.pose = nu
 async function golpe(u, s, alvo) {
   const d = u.lado === 'h' ? 1 : -1, lista = (R.emGrupo(s) ? R.alvos(luta, u, s) : [alvo]).sort((a, b) => (a.x - b.x) * d), pose = s.mult ? 'ataque' : 'skill', passo = passoPreparo(u.tipo, vis(u));
   faixaGolpe(u, s); u.pose = passo ? pose : 'idle0'; u.av = s.mult ? -5 : 0;
-  cena.perto = { us: [u, ...lista.filter(x => x !== u)], t0: T, fx: s.fx }; Som.toca('avanca');
-  await espera(Math.max(240, passo * 2));
-  u.pose = pose; u.av = s.mult ? 19 : 3; Som.toca(s.fx);
+  cena.perto = { us: [u, ...lista.filter(x => x !== u)], t0: T, fx: s.fx };
+  const preparo = Math.max(240, passo * 2), gravado = Som.golpe(s.id, (preparo + 90) / ritmo_() / 1000 + .045); if (!gravado) Som.toca('avanca');
+  await espera(preparo);
+  u.pose = pose; u.av = s.mult ? 19 : 3; if (!gravado) Som.toca(s.fx);
   for (const x of lista) cena.fx.push({ t: s.fx, x: x.x, u: x, t0: T, inv: u.lado === 'i' });
   await espera(90);
   const ev = R.usa(luta, u, s, alvo), dor = ev.filter(e => e.t === 'dano' && !e.dot), crit = dor.some(e => e.crit);
   Object.assign(cena.perto, { bate: T, dor: dor.length > 0, crit });
   for (const { u: x } of dor) if (!cena.perto.us.includes(x) && cena.us.includes(x)) cena.perto.us.push(x); // quem apanhou por tabela também vem para a frente
-  if (dor.length) Som.toca('pancada');
+  if (gravado) { if (!dor.length && ev.some(e => e.t === 'erra')) Som.corta(); } // todos esquivaram: a lâmina não acerta nada
+  else if (dor.length) Som.toca('pancada');
   await mostra(ev, u);
   await espera(crit ? 720 : 540);
   cena.perto.fim = T; await espera(170);
