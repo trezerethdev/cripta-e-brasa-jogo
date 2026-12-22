@@ -88,12 +88,12 @@ const Som = (() => {
     const s = falando = ac.createBufferSource(), m = ac.createGain(); s.buffer = b; m.gain.value = VOLUME_VOZ; s.connect(m).connect(saida); manda(m, .18); abafa(v[2] + .12); s.start(ac.currentTime + .12, v[1], v[2]); // a música abre espaço antes da primeira sílaba
   }
   // ---------- golpes gravados ----------
-  // tabela gerada por sfx_jogo.py: golpe -> variações [começo, duração, instante do impacto], em segundos. Golpe fora dela usa o som sintetizado
-  const GOLPES = {guarda:[[0.0,1.98,0.055],[2.28,2.51,0.055],[5.089,2.255,0.055]],arco:[[7.644,1.035,0.245],[8.978,0.89,0.21],[10.168,0.795,0.205]],escudada:[[11.262,0.83,0.155]],investida:[[12.392,0.895,0.19],[13.586,0.77,0.125],[14.656,0.735,0.125]],folego:[[15.69,1.275,0.235]],erra:[[17.265,0.575,0.04],[18.139,0.6,0.04],[19.039,0.5,0.04]]};
+  // o ?2 no arquivo sobe a cada regravação, para o navegador não usar o velho. Tabela gerada por sfx_jogo.py: golpe -> variações [começo, duração, instante do impacto], em segundos. Golpe fora dela usa o som sintetizado
+  const GOLPES = {guarda:[[0.0,1.98,0.055],[2.28,2.51,0.055],[5.089,2.255,0.055]],arco:[[7.644,1.035,0.245],[8.978,0.89,0.21],[10.168,0.795,0.205]],escudada:[[11.262,0.83,0.155]],investida:[[12.392,0.895,0.19],[13.586,0.77,0.125],[14.656,0.735,0.125]],folego:[[15.69,1.275,0.235]],erra:[[17.265,0.575,0.04],[18.139,0.6,0.04],[19.039,0.5,0.04]],rasgo:[[19.838,0.83,0.155],[20.968,0.815,0.155],[22.083,0.815,0.19]]};
   let gravados, noAr; const ultimo = {};
   function baixaGolpes() {
     if (gravados !== undefined) return; gravados = null;
-    fetch('sfx/guerreiro.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => { gravados = b; }).catch(() => { gravados = undefined; });
+    fetch('sfx/guerreiro.mp3?2').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => { gravados = b; }).catch(() => { gravados = undefined; });
   }
   const corta = () => noAr?.gain.setTargetAtTime(0, ac.currentTime, .006);
   // toca de modo que o impacto caia daqui a `em` segundos; devolve se tocou
