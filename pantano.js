@@ -106,7 +106,7 @@ Object.assign(DESENHO, {
     t.membro(X - 4, -30 + Y, ex, ey, 8, 6, L); t.membro(ex, ey, mx, my, 6, 4, L); for (const d of [-3, 1, 5]) t.membro(mx, my + 1, mx + 5 + d, my + 4, 1.7, 1.3, L);
   },
 });
-ESPELHADOS.push('sapo', 'fatuo', 'afogado', 'bruxa', 'rainha');
+ESPELHADOS.push('sapo', 'fatuo', 'afogado', 'bruxa', 'rainha', 'sineiro', 'filhote');
 
 // ---------- cenário ----------
 const R_LODO = rampa('#070c0c', '#0e1714', '#18261d', '#263a28', '#3a5332', '#55703c', '#7d9350'), R_AGUA = rampa('#071218', '#0c2028', '#15363e', '#235456', '#3f7c74', '#78b09a', '#d2eac2');
@@ -271,6 +271,14 @@ function canoa(g, x, y) {
     t.linha(10, 18, 67, 18, M.madeira[0]); t.linha(14, 23, 62, 23, M.madeira[0]); t.poli([[34, 20], [44, 19], [42, 27], [36, 27]], liso('#0b0910'));
     t.poli([[22, 4], [34, 2], [38, 13], [20, 13]], M.couro); t.linha(22, 7, 36, 6, M.ouro[2]); t.elip(48, 10, 4, 3.4, M.ouro); t.linha(54, 12, 66, -2, M.madeira[2], 2);
     for (const a of [8, 26, 60]) t.linha(a, 19, a - 1, 27, M.alga[3]);
+  });
+}
+function estacaCorda(g, x, y) { // corda grossa enrolada num mourão; a ponta desce para a água, onde está o sino
+  pintado(g, 56, 52, x - 28, y - 46, t => {
+    const C = ['#6a4a22', '#a07a3a', '#d0aa5c', '#f0d898'];
+    t.membro(26, 8, 27, 46, 5, 6, M.madeira); t.elip(26, 8, 5, 2.4, [M.madeira[2], M.madeira[2], M.madeira[3], M.madeira[3]]); t.linha(24, 34, 24, 44, M.madeira[0]);
+    for (const k of [0, 1, 2, 3]) { t.membro(18, 18 + k * 5, 34, 20 + k * 5, 2.4, 2.4, C); for (const a of [20, 25, 30]) t.linha(a, 17 + k * 5, a + 2, 20 + k * 5, C[0]); }
+    t.membro(34, 35, 42, 41, 2.2, 2.2, C); t.membro(42, 41, 50, 49, 2.2, 2.2, C); for (const a of [29, 24]) t.linha(a, 44, a - 2, 50, M.alga[3]);
   });
 }
 function rodaCogumelos(g, x, y, t) {

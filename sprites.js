@@ -454,7 +454,7 @@ for (const id in ARTE_UNICO) {
   DESENHO[id] = (t, pose) => { const antes = { ...M }; Object.assign(M, troca); try { DESENHO[base](t, pose); } finally { Object.assign(M, antes); } extra(t, pose); };
 }
 // Elites: o desenho de um inimigo comum, maior e tingido. [base, cor]
-const ELITES = { capitao: ['esqueleto', '#d8402c'], velador: ['cultista', '#ffb020'] }, ELITE_ESC = 1.25;
+const ELITES = { capitao: ['esqueleto', '#d8402c'], velador: ['cultista', '#ffb020'], sineiro: ['afogado', '#d08a30'], filhote: ['sapo', '#f0d860'] }, ELITE_ESC = 1.25;
 function tinge(im, cor, w = im.width, h = im.height, e = 1, px = 0, py = 0) { // (px, py): ponto que fica parado ao aumentar
   const c = novoCanvas(w, h), g = c.getContext('2d'), k = w / im.width, poe = () => g.drawImage(im, px * k * (1 - e), py * k * (1 - e), w * e, h * e);
   g.imageSmoothingEnabled = false; poe();
@@ -547,6 +547,7 @@ const ICONES = {
   armadilha: '............/.#..#..#..#./.##.##.##.##/..+#+#+#+#../.+-......-+./+-........-+/+-..-yy-..-+/.+--yYYy--+./..#+#+#+#+../.##.##.##.##/.#..#..#..#./............',
   frasco: '....YYYY..../....-##-..../.....++...../.....++...../....+##+..../...+#..#+.../..+#gggg#+../.+#gGgggg#+./.+#gggg#g#+./.+#gGgggg#+./..+######+../............',
   tonico: '....YYYY..../....-##-..../.....++...../.....++...../....+##+..../...+#..#+.../..+#rrrr#+../.+#rRrrrr#+./.+#rrrr#r#+./.+#rRrrrr#+./..+######+../............',
+  corda: '....--+...../....--+...../..yyyyyy..../.yyyYyyyy.../..YYYYYYY.../.yyyyYyyy.../..YYYYYYY.../.yyYyyyyyy../..YYYYY.yy../....--+..yy./....--+...y./....--+...yY',
   perola: '............/....####..../..##yyyy##../.#yyyyyyYY#./.#y##yyyyY#./#yy##yyyyYY#/#yyyyyyyyYY#/#yyyyyyyyYY#/.#yyyyyyYY#./.#YyyyyYYY#./..##YYYY##../....####....',
   passar: '.########.../.#++++++#.../..#++++#..../...#yy#...../....##....../....##....../...#.y#...../..#..y.#..../.#.yyyy.#.../.########.../............/............',
   ouro: '............/...yyyyy..../..y#yyyyY.../.y#yyYyyYY../.y#yY.yyYY../.yyyY.yyYY../.yyyY.yyYY../.yyyyYyyYY../..yyyyyYY.../...YYYYY..../............/............',

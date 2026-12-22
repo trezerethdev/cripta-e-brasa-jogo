@@ -92,6 +92,7 @@ const R = (() => {
     e_salto: { nome: 'Salto Pesado', fx: 'impacto', de: '12', em: '12', alvo: 'inimigo', area: 1, mult: .65 },
     e_vomito: { nome: 'Chuva de Lodo', fx: 'veneno', de: '1234', em: '1234', alvo: 'inimigo', area: 1, mult: .3, recarga: 2, ef: [{ t: 'veneno', v: 1, n: 3, ch: 100 }] },
     e_ninhada: { nome: 'Ninhada', fx: 'veneno', de: '1234', alvo: 'proprio', invoca: 'sapo', recarga: 4 },
+    e_puxa: { nome: 'Puxar para o Fundo', fx: 'trevas', de: '12', em: '12', alvo: 'inimigo', mult: .9, dreno: .5, recarga: 2, ef: [{ t: 'atordoa', n: 1, ch: 90 }] },
     // Torre: carrega = [golpe, ações até soltar]; atordoar antes disso cancela. apaga = tira os bônus do alvo
     e_dentada: { nome: 'Dentada de Papel', fx: 'corte', de: '1234', em: '1234', alvo: 'inimigo', mult: .8, ef: [{ t: 'sangra', v: 1, n: 3, ch: 95 }] },
     e_paginas: { nome: 'Páginas Cortantes', fx: 'corte', de: '1234', em: '123', alvo: 'inimigo', area: 1, mult: .35, recarga: 2 },
@@ -152,6 +153,8 @@ const R = (() => {
     fatuo: { nome: 'Fogo-Fátuo', skills: ['e_lampejo'], base: { vida: 31, dano: 14, defesa: 0, critico: 10, esquiva: 22, resist: 5, precisao: 92, veloc: 9 } },
     afogado: { nome: 'Afogado', skills: ['e_ancora', 'e_sufoca'], base: { vida: 61, dano: 16.1, defesa: 45, critico: 5, esquiva: 0, resist: 10, precisao: 88, veloc: 1 } },
     bruxa: { nome: 'Bruxa do Brejo', skills: ['e_miasma', 'e_praga', 'e_caldo'], base: { vida: 46, dano: 14, defesa: 0, critico: 5, esquiva: 10, resist: 35, precisao: 94, veloc: 6 } },
+    sineiro: { nome: 'Sineiro Afogado', elite: 1, acoes: 2, skills: ['e_ancora', 'e_puxa'], base: { vida: 135, dano: 14, defesa: 30, critico: 5, esquiva: 0, resist: 35, precisao: 92, veloc: 4 } },
+    filhote: { nome: 'Filhote Mais Velho', elite: 1, acoes: 2, skills: ['e_lingua', 'e_salto', 'e_ninhada'], base: { vida: 108, dano: 10.2, defesa: 5, critico: 5, esquiva: 4, resist: 35, precisao: 92, veloc: 6 } },
     rainha: { nome: 'A Rainha', tam: 2, acoes: 2, skills: ['e_engole', 'e_salto', 'e_vomito', 'e_ninhada'], base: { vida: 130, dano: 9.2, defesa: 5, critico: 5, esquiva: 0, resist: 45, precisao: 92, veloc: 5 } },
     // Torre: livro desvia e sangra, autômato prepara um soco enorme, prisma protege todos, aprendiz apaga bônus
     livro: { nome: 'Grimório Faminto', skills: ['e_dentada', 'e_paginas'], base: { vida: 54, dano: 18.9, defesa: 0, critico: 10, esquiva: 15, resist: 15, precisao: 94, veloc: 8 } },
@@ -192,6 +195,12 @@ const R = (() => {
     pantano: {
       nome: 'Pântano da Lua Torta', intro: 'A lua caiu torta sobre o brejo, e a Rainha do Lodo engoliu os pedaços. Tudo aqui tem veneno.', abre: ['cripta', 2],
       chefe: ['Rainha do Lodo', 'Ela engoliu a lua. Você cabe inteiro'], vitoria: 'Um caco de lua', derrota: 'Derrota no brejo', saque: 1.5, forca: 85, perola: 1,
+      fases: [
+        { nome: 'Canoas Encalhadas', tipo: 'chegar', salas: [0, 'evento', 1, 'fogueira', 1], forca: .75, premio: { cartas: 1 } },
+        { nome: 'Vila Afundada', tipo: 'elite', salas: [1, 'evento', 1, 'fogueira', 'elite'], elite: ['sineiro', 'sapo', 'fatuo'], forca: .91, premio: { perolas: 1 } },
+        { nome: 'O Sino Afundado', tipo: 'item', salas: [1, 'item', 'item', 'fogueira', 2, 'item'], item: 'Corda', guardas: [['afogado', 'fatuo'], ['sapo', 'bruxa'], ['sapo', 'fatuo']], forca: .85, premio: { ouro: 300, ferro: 40 } },
+        { nome: 'O Ninho', tipo: 'elite', salas: [1, 'evento', 2, 'fogueira', 2, 'elite'], elite: ['filhote', 'bruxa'], forca: .95, premio: { cartas: 1 } },
+      ],
       passos: [
         { t: 'luta', grupo: ['sapo', 'fatuo', 'fatuo'] },
         { t: 'evento', id: 'canoa' },
@@ -254,8 +263,9 @@ const R = (() => {
     e.fases = { ...e.fases, [id]: i + 1 };
     const { cartas = 0, ouro = 0, ferro = 0 } = f.premio, novas = [];
     e.ouro += ouro; e.ferro += ferro;
+    const rel = {}; for (const k of RELIQUIAS) if (f.premio[k]) { rel[k] = f.premio[k]; e[k] = (e[k] || 0) + rel[k]; }
     for (let k = 0; k < cartas; k++) if (e.cartas.length < ROSTER_MAX) { const c = novaCarta(); e.cartas.push(c); novas.push(c.id); } else e.ouro += PRECO_CARTA;
-    return { ouro, ferro, cartas: novas };
+    return { ouro, ferro, cartas: novas, rel };
   }
   function sorteiaFase(id, f) {
     const { passos } = MASMORRAS[id], lutas = passos.filter(p => p.t === 'luta'), evs = embaralha([...passos.filter(p => p.t === 'evento').map(p => p.id), ...EVENTOS_GERAIS]);
