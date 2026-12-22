@@ -542,7 +542,7 @@ function desenhaMapa(g, W, t, party) {
   const ox = Math.round((W - 420) / 2);
   g.drawImage(MAPA.c, ox, 0);
   for (let i = 0; i < 60; i++) { const x = Math.round(hash(i, 1) * 416), y = Math.round(hash(i, 2) * 178); if (Math.sin(t * 1.4 + i) > .6 && MAPA.mar(x, y)) ret(g, '#8fd0dc', ox + x, y, 4, 1); }
-  if (party) { ret(g, 'rgba(10,8,20,.5)', ox + party.x - 6, party.y + 1, 12, 2); g.drawImage(party.img, 14, 20, 64, 72, ox + party.x - 16, party.y - 33 - Math.floor(t * 4) % 2, 32, 36); }
+  if (party) { ret(g, 'rgba(10,8,20,.5)', ox + party.x - 6, party.y + 1, 12, 2); const d = party.img.width / CEL.w; g.imageSmoothingEnabled = d > 1; g.drawImage(party.img, 14 * d, 20 * d, 64 * d, 72 * d, ox + party.x - 16, party.y - 33 - Math.floor(t * 4) % 2, 32, 36); g.imageSmoothingEnabled = false; }
   for (let i = 0; i < 4; i++) { // nuvens com sombra
     const x = Math.round((hash(i, 7) * 520 + t * (4 + i)) % 560 - 70 + ox), y = 14 + i * 45;
     for (const [c, a, dy] of [['#081024', .16, 16], ['#e8ecf4', .5, 0]]) { g.globalAlpha = a; ret(g, c, x, y + dy, 8, 4); ret(g, c, x + 8, y - 4 + dy, 7, 10); ret(g, c, x + 15, y - 7 + dy, 12, 13); ret(g, c, x + 27, y - 4 + dy, 8, 10); ret(g, c, x + 35, y + dy, 9, 4); }

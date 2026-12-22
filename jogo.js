@@ -77,7 +77,7 @@ function ajusta() {
   document.documentElement.style.fontSize = u * 10 + 'px';
   palco.style.width = W * u + 'px'; palco.style.height = ALT * u + 'px'; palco.style.transform = `translate(-50%,-50%)${gira ? ' rotate(90deg)' : ''}`;
   moldura = { w: W, h: ALT, u, gira };
-  tela.width = W; tela.height = ALT; g = tela.getContext('2d'); g.imageSmoothingEnabled = false;
+  tela.width = W * 2; tela.height = ALT * 2; g = tela.getContext('2d'); g.scale(2, 2); g.imageSmoothingEnabled = false; // o dobro de pontos, para a arte final; as contas seguem em W x ALT
   if (modo === 'mapa') { const h = $('#janela').hidden; telaMapa(); $('#janela').hidden = h; } else if (luta) desenhaAlvos(); // o teclado do celular muda o tamanho: a janela aberta fica
 }
 
@@ -107,7 +107,7 @@ function tickEstrada(dt) {
 function pinta_(tipo, pose, x, y = PES, o = {}) {
   const [a, b] = origem(tipo, x, y);
   if (o.alfa != null) g.globalAlpha = o.alfa;
-  g.drawImage((o.branco ? BRANCO : SPR)[tipo][pose], a, b);
+  poeSprite(g, o.quadro || (o.branco ? BRANCO : SPR)[tipo][pose], a, b);
   g.globalAlpha = 1;
 }
 const sombra = (x, l = 13) => { g.globalAlpha = .4; ret(g, '#05040a', Math.round(x - l), PES - 1, l * 2, 3); ret(g, '#05040a', Math.round(x - l + 3), PES - 2, l * 2 - 6, 5); g.globalAlpha = 1; };
@@ -584,12 +584,14 @@ function unidade(u, fora) {
   u.avv = (u.avv || 0) + ((u.av || 0) - (u.avv || 0)) * Math.min(1, dtq * 22); u.vv += (u.vida - u.vv) * Math.min(1, dtq * 7);
   const d = u.lado === 'h' ? 1 : -1, x = u.x + u.avv * d, tremor = u.flash && T - u.flash < .2 ? Math.round(Math.sin(T * 90) * 2) : 0, andando = !u.caiu && !fora && Math.abs(xAlvoDe(u) - u.x) > 6;
   const fase = T * 1.8 + (u.id.charCodeAt(u.id.length - 1) % 7) * .3, pose = u.caiu ? 'hit' : u.pose || (andando ? 'anda' + (Math.floor(T * 8) % 4) : 'idle' + (Math.floor(fase) % 2));
+  if (pose !== u.poseAnt) { u.poseAnt = pose; u.poseT = T; }
+  const prep = pose === 'ataque' && PREPARO[u.vis || u.tipo], quadro_ = prep && prep[Math.floor((T - u.poseT) / .095)]; // ergue a arma antes do golpe
   const alfa = u.caiu ? 1 - morto / .7 : u.nasce && T - u.nasce < .5 ? (T - u.nasce) * 2 : 1;
   sombra(x, u.tam > 1 ? 30 : 13);
   if (vez && vez.u === u) { const b = Math.floor(T * 3) % 2; ret(g, '#ffd35a', Math.round(x) - 13 - b, PES + 2, 4, 1); ret(g, '#ffd35a', Math.round(x) + 10 + b, PES + 2, 4, 1); }
   const vira = u.lado === 'i' && u.tipo in R.CLASSES; if (vira) { g.save(); g.translate(Math.round(x) * 2, 0); g.scale(-1, 1); } // herói rival olha para a esquerda
-  pinta_(u.vis || u.tipo, pose, x + tremor, PES + (u.caiu ? Math.round(morto * 14) : 0), { alfa, branco: u.flash && T - u.flash < .09 });
-  if (cena.foco && !cena.foco.includes(u)) { const [a, b] = origem(u.tipo, x, PES); g.globalAlpha = .55; g.filter = 'brightness(0)'; g.drawImage(SPR[u.tipo][pose], a, b); g.filter = 'none'; g.globalAlpha = 1; }
+  pinta_(u.vis || u.tipo, pose, x + tremor, PES + (u.caiu ? Math.round(morto * 14) : 0), { alfa, quadro: quadro_, branco: u.flash && T - u.flash < .09 });
+  if (cena.foco && !cena.foco.includes(u)) { const [a, b] = origem(u.tipo, x, PES); g.globalAlpha = .55; g.filter = 'brightness(0)'; poeSprite(g, SPR[u.vis || u.tipo][pose], a, b); g.filter = 'none'; g.globalAlpha = 1; }
   if (vira) g.restore();
   if (u.caiu) return;
   if (u.tipo === 'rei' && u.furia === 0) for (const [a, b, n] of [[-24, 0, 16], [-15, 1, 10], [18, 1, 12], [27, 0, 17], [2, -84, 15]]) chama(g, Math.round(x + a), PES + b, T + a, n); // fúria
@@ -880,8 +882,8 @@ function volta_() { // saque acumulado enquanto esteve fora
   if (s.seg > 120 && modo === 'estrada') { telaEstrada(); aberta = null; janela(`<div class="cx" style="width:19rem"><h2 style="margin:0;font:400 1.7rem/1 'Jacquard 24',serif">A caravana seguiu</h2><p>${s.seg >= 3600 ? `${Math.floor(s.seg / 3600)} h e ` : ''}${Math.floor(s.seg % 3600 / 60)} min de estrada renderam</p><div class="centro"><b>${preco(Math.floor(s.ouro), Math.floor(s.ferro))}</b></div>${s.xp ? `<div class="chs"><span class="ch forte">+${s.xp} XP para todos</span></div>` : ''}${s.cartas.length ? `<p>Cartas dos Vilarejos: ${s.cartas.map(c => `${c.nome} (${R.CLASSES[c.classe].nome})`).join(', ')}.</p>` : ''}${s.vendidas ? `<p>Caravana cheia: ${s.vendidas} ${s.vendidas > 1 ? 'cartas viraram' : 'carta virou'} ${s.vendidas * R.PRECO_CARTA} de ouro.</p>` : ''}<button class="forte" data-a="comeca">Continuar</button></div>`); }
 }
 addEventListener('resize', ajusta);
-setTimeout(() => { // deixa a tela de carga aparecer antes do trabalho pesado
-  montaSprites(); montaCenarios(); Som.liga(E.som); ajusta(); telaEstrada(); volta_(); if (salvoDaCopia) setTimeout(() => aviso('O save estava estragado. Voltamos para a última cópia boa'), 900); requestAnimationFrame(quadro); $('#carregando').classList.add('some');
+setTimeout(async () => { // deixa a tela de carga aparecer antes do trabalho pesado
+  montaSprites(); try { await carregaArte(); } catch { /* fica o desenho por código */ } montaCenarios(); Som.liga(E.som); ajusta(); telaEstrada(); volta_(); if (salvoDaCopia) setTimeout(() => aviso('O save estava estragado. Voltamos para a última cópia boa'), 900); requestAnimationFrame(quadro); $('#carregando').classList.add('some');
   if (!E.visu.intro) { E.visu.intro = 1; E.visu.tut = 0; salva(); janela(`<div class="cx" style="width:23rem"><h2 style="margin:0;font:400 2rem/1 'Jacquard 24',serif">Cripta e Brasa</h2><p>Os sinos da cripta pararam de tocar, e os mortos começaram a acordar. Leve sua caravana até lá.</p><p>Aqui ninguém morre de vez: quem cai volta ferido e descansa.</p><button class="forte" data-a="comeca">Partir</button></div>`); }
 }, 60);
 ajusta();

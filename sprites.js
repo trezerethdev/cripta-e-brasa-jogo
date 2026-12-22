@@ -465,6 +465,20 @@ function montaSprites() {
     }
   }
 }
+// Arte final (arte.js): o dobro da definição, no mesmo espaço da tela. Quem ainda não tem segue desenhado por código.
+const QUADROS_ARTE = [...POSES.slice(0, 6), 'ataque', 'skill', 'hit'], PREPARO = {}; // depois deles vêm os quadros de preparo do ataque
+async function carregaArte() {
+  await Promise.all(Object.entries(ARTE).map(async ([tipo, src]) => {
+    const im = new Image(); im.src = src; await im.decode();
+    const corta = i => { const c = novoCanvas(CEL.w * 2, CEL.h * 2); c.getContext('2d').drawImage(im, -i * c.width, 0); return c; };
+    QUADROS_ARTE.forEach((p, i) => {
+      const c = SPR[tipo][p] = corta(i), b = BRANCO[tipo][p] = novoCanvas(c.width, c.height), g = b.getContext('2d');
+      g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff4dc'; g.fillRect(0, 0, c.width, c.height);
+    });
+    PREPARO[tipo] = []; for (let i = QUADROS_ARTE.length; i < im.width / (CEL.w * 2); i++) PREPARO[tipo].push(corta(i));
+  }));
+}
+const poeSprite = (g, im, x, y) => g.drawImage(im, x, y, CEL.w, CEL.h);
 // Canto superior esquerdo do sprite dado o ponto dos pés
 const origem = (tipo, x, y) => [Math.round(x - (ESPELHADOS.includes(tipo) ? CEL.w - 1 - PE.x : PE.x)), Math.round(y - PE.y)];
 
@@ -472,6 +486,7 @@ const origem = (tipo, x, y) => [Math.round(x - (ESPELHADOS.includes(tipo) ? CEL.
 const _ret = {};
 function retrato(tipo) {
   if (_ret[tipo]) return _ret[tipo];
+  if (ARTE[tipo] && SPR[tipo].idle0.width > CEL.w) { const c = novoCanvas(72, 72); c.getContext('2d').drawImage(SPR[tipo].idle0, -60, -45); return _ret[tipo] = c.toDataURL(); }
   const c = novoCanvas(36, 36), g = c.getContext('2d'), inv = ESPELHADOS.includes(tipo), y = { coveiro: 8, rato: 60, guerreiro: 23, cacador: 23, alquimista: 25, arcanista: 17, goblin: 40, sapo: 56, fatuo: 37, afogado: 22, bruxa: 24, rainha: 2, livro: 34, automato: 18, prisma: 34, aprendiz: 24, astronomo: 4, salamandra: 46, carvao: 48, escoria: 14, ferreiro: 24, rei: 0, bastiao: 20, noturna: 18, aurea: 19, alvor: 13, geada: 17, cinza: 22 }[tipo] ?? 24;
   g.drawImage(SPR[tipo].idle0, inv ? CEL.w - 1 - PE.x - ({ coveiro: 32, rato: 30, sapo: 28, fatuo: 19, bruxa: 27, rainha: 31, livro: 22, automato: 22, prisma: 18, aprendiz: 22, astronomo: 32, salamandra: 38, carvao: 18, escoria: 24, ferreiro: 26, rei: 26 }[tipo] ?? 20) : PE.x - 17, y, 36, 36, 0, 0, 36, 36);
   return _ret[tipo] = c.toDataURL();
