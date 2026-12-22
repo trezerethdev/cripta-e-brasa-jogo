@@ -590,7 +590,7 @@ async function mostra(ev) {
     if (e.u.st.some(q => q.t === 'placa') && !E.visu.placa) { E.visu.placa = 1; aviso('Placas cortam o dano pela metade. Gelo e impacto quebram duas por golpe'); }
     const u = e.u, y = (u.tam > 1 ? 34 : 60) + (alto[u.id] = (alto[u.id] ?? -11) + 11);
     if (e.t === 'dano') { u.pose = 'hit'; u.flash = T; if (noPerto(u)) u.av = -7; cena.treme = e.crit ? 7 : e.dot ? 1.5 : 3.5; num_(u, y, e.crit ? `${e.v}!` : e.v, e.dot ? COR_EF[e.dot] : e.crit ? '#ffd35a' : '#ffffff', e.crit ? 'crit' : ''); if (e.crit) Som.toca('critico'); else if (e.dot) Som.toca('veneno'); }
-    else if (e.t === 'erra') { u.av = -12; num_(u, y, 'Errou', '#b9c4d0', 'peq'); Som.toca('erra'); }
+    else if (e.t === 'erra') { u.esq = T; u.av = u.tam > 1 ? -12 : -26; num_(u, y, 'Esquivou', '#e8eef0', 'peq'); Som.toca('erra'); }
     else if (e.t === 'cura') { if (e.v) num_(u, y, `+${e.v}`, '#8ccf5a'); }
     else if (e.t === 'resiste') num_(u, y, 'Resistiu', '#b9c4d0', 'peq');
     else if (e.t === 'efeito') num_(u, y, e.e.t === 'buff' ? `${e.e.v > 0 ? '+' : ''}${e.e.v} ${R.ATRIBUTOS[e.e.stat]}` : { sangra: 'Sangrando', veneno: 'Envenenado', queima: 'Queimando', atordoa: 'Atordoado', marca: 'Marcado', fraco: 'Enfraquecido', carga: 'Preparando...', placa: `${e.e.n} placas` }[e.e.t], e.e.t === 'buff' ? (e.e.v > 0 ? '#7ec8ff' : '#b48af0') : COR_EF[e.e.t], 'peq');
@@ -674,7 +674,12 @@ function unidade(u, fora) {
   sombra(x, u.tam > 1 ? 30 : 13);
   if (vez && vez.u === u) { const b = Math.floor(T * 3) % 2; ret(g, '#ffd35a', Math.round(x) - 13 - b, PES + 2, 4, 1); ret(g, '#ffd35a', Math.round(x) + 10 + b, PES + 2, 4, 1); }
   const vira = u.lado === 'i' && u.tipo in R.CLASSES; if (vira) { g.save(); g.translate(Math.round(x) * 2, 0); g.scale(-1, 1); } // herói rival olha para a esquerda
-  pinta_(vis(u), pose, x + tremor, PES + (u.caiu ? Math.round(morto * 14) : 0), { alfa, quadro: quadro_, branco: u.flash && T - u.flash < .09 });
+  const te = !u.caiu && u.esq ? T - u.esq : 9, salto = te < .24 && !(u.tam > 1) ? Math.sin(te / .24 * Math.PI) * 11 : 0, tomba = te < .5 ? Math.sin(te / .5 * Math.PI) * .2 : 0; // esquiva: salta para trás, inclina e deixa rastro
+  if (te < .34) for (let i = 3; i; i--) { const k = i / 4; pinta_(vis(u), pose, u.x + (x - u.x) * (1 - k) + 5 * k * d, PES - Math.round(salto * (1 - k)), { alfa: (1 - te / .34) * (.5 - i * .1) }); }
+  if (te < .4) for (let i = 0; i < 8; i++) { g.globalAlpha = 1 - te / .4; ret(g, i % 2 ? '#8a8078' : '#c8bca8', Math.round(u.x + (6 + hash(i, 5) * 8 + te * 46 * hash(i, 7)) * d), Math.round(PES - 1 - te * 26 * hash(i, 9)), i % 3 ? 2 : 3, 2); g.globalAlpha = 1; }
+  if (tomba) { g.save(); g.translate(x, PES); g.rotate(-tomba * d); g.translate(-x, -PES); }
+  pinta_(vis(u), pose, x + tremor, PES - Math.round(salto) + (u.caiu ? Math.round(morto * 14) : 0), { alfa, quadro: quadro_, branco: u.flash && T - u.flash < .09 });
+  if (tomba) g.restore();
   if (vira) g.restore();
   if (u.caiu) return;
   if (u.tipo === 'rei' && u.furia === 0) for (const [a, b, n] of [[-24, 0, 16], [-15, 1, 10], [18, 1, 12], [27, 0, 17], [2, -84, 15]]) chama(g, Math.round(x + a), PES + b, T + a, n); // fúria
