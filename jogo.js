@@ -131,7 +131,7 @@ const txtRenda = r => `+${r.ouro.toFixed(r.ouro < 10 ? 1 : 0)} ouro${r.xp ? `, +
 function telaEstrada() {
   modo = 'estrada'; Som.musica('menu'); $('#unidades').innerHTML = ''; $('#janela').hidden = true;
   const r = R.rendaPorMin(E), fora = E.cartas.filter(c => c.fora).length;
-  $('#topo').innerHTML = `${recursos()}<button class="rota-b" data-a="rotas">${img(icone(R.rotaDe(E).icone))}<span>Rota<small>${txtRenda(r)}</small></span></button><span class="meio"></span><button data-a="ajuda" aria-label="Ver o tutorial">?</button><button data-a="save">Save</button><button data-a="voz" aria-label="Idioma das vozes">Voz ${idioma().toUpperCase()}</button><button data-a="som" aria-label="Som">${img(icone(E.som ? 'som' : 'mudo'))}</button>`;
+  $('#topo').innerHTML = `${recursos()}<button class="rota-b" data-a="rotas">${img(icone(R.rotaDe(E).icone))}<span>Rota<small>${txtRenda(r)}</small></span></button><span class="meio"></span><button data-a="ajuda" aria-label="Ver o tutorial">?</button><button data-a="save">Save</button><button data-a="som" aria-label="Som">${img(icone(E.som ? 'som' : 'mudo'))}</button>`;
   diaNovo(); const prontas = missoesProntas() + R.marcosProntos(E).length;
   const podeFundir = E.cartas.some((a, i) => E.cartas.some((b, j) => j > i && a.classe === b.classe));
   $('#base').innerHTML = `<nav class="menu"><button data-a="herois">${img(icone('espada'))}Heróis${fora ? `<i class="selo" style="font-style:normal">${fora}</i>` : ''}</button><button data-a="fusao">${img(icone('fogo'))}Fusão${podeFundir ? '<i class="selo" style="font-style:normal">!</i>' : ''}</button><button data-a="taverna">${img(icone('grito'))}Recrutar</button><button data-a="melhorias">${img(icone('martelo'))}Melhorias</button><button data-a="missoes">${img(icone('missao'))}Missões${prontas ? `<i class="selo" style="font-style:normal">${prontas}</i>` : ''}</button><button class="forte" data-a="mapa">Abrir mapa</button></nav>`;
@@ -357,7 +357,7 @@ function janelaRetoma() {
   janela(`<div class="cx" style="width:22rem"><h2 style="margin:0;font:400 1.7rem/1 'Jacquard 24',serif">O grupo espera você</h2><p>${m.nome}, ${R.fasesDe(d.onde).length > 1 && R.fasesDe(d.onde)[d.fase]?.nome || `profundidade ${d.prof}`}</p><div class="chs"><span class="ch">Sala ${d.i + 1}/${d.passos?.length || 7}</span>${preco(d.ouro, d.ferro)}</div><div class="centro"><button data-a="largaDescida">Voltar com metade</button><button class="forte" data-a="retoma">Continuar a descida</button></div></div>`);
 }
 async function abreCena(onde) {
-  Som.musica(onde); Som.prepara([...timeApto().map(c => c.classe), R.MASMORRAS[onde].passos.at(-1).grupo[0]], idioma()); /* vozes baixadas antes da primeira fala */ Som.toca('sino'); modo = 'cripta'; $('#tocando').classList.remove('vai'); aberta = null; $('#janela').hidden = true; $('#unidades').innerHTML = ''; $('#base').innerHTML = '';
+  Som.musica(onde); Som.prepara([...timeApto().map(c => c.classe), R.MASMORRAS[onde].passos.at(-1).grupo[0]]); /* vozes baixadas antes da primeira fala */ Som.toca('sino'); modo = 'cripta'; $('#tocando').classList.remove('vai'); aberta = null; $('#janela').hidden = true; $('#unidades').innerHTML = ''; $('#base').innerHTML = '';
   salas = montadas[onde];
   if (!salas) { $('#carregando').classList.remove('some'); await new Promise(r => setTimeout(r, 560)); salas = montadas[onde] = montaSalas(onde); $('#carregando').classList.add('some'); }
 }
@@ -559,15 +559,14 @@ async function golpe(u, s, alvo) {
 // sorteio próprio: o de regras.js tem semente na Arena, e gastar um número dele faria o servidor chegar a outro resultado
 let ultFala = -9; const ultimas = {}, um = l => l[Math.floor(Math.random() * l.length)], talvez = p => Math.random() < p;
 // quem = carta ou lutador. As falas ficam em falas.js
-const idioma = () => E.visu.voz || 'en';
 function diz(quem, tipo, x = quem.x) {
   const k = FALAS[quem.unico]?.[tipo] ? quem.unico : quem.classe || quem.tipo, l = FALAS[k]?.[tipo]; if (!l) return;
   const id = k + tipo, i = ultimas[id] = l.length > 1 ? ((ultimas[id] ?? Math.floor(Math.random() * l.length)) + 1) % l.length : 0;
   for (const e of document.querySelectorAll('.fala')) e.remove();
   const e = document.createElement('div'), larg = Math.min(15, 1.6 + l[i][0].length * .46), a = Math.max(.4, Math.min(W / 10 - larg - .4, x / 10 - larg / 2));
   e.className = 'fala'; e.textContent = l[i][0]; e.style.cssText = `left:${a}rem;width:${larg}rem;bottom:${(ALT - (quem.tam > 1 ? 34 : 58)) / 10}rem;--p:${x / 10 - a}rem`;
-  const seg = Math.max(2.4, (VOZES[idioma()][`${k}-${tipo}-${i}`]?.[2] || 0) + .4); e.style.animationDuration = `${seg}s`; // o balão é a legenda: fica enquanto a voz dura
-  $('#flutua').append(e); setTimeout(() => e.remove(), seg * 1000); ultFala = T; Som.voz(`${k}-${tipo}-${i}`, idioma());
+  const seg = Math.max(2.4, (VOZES[`${k}-${tipo}-${i}`]?.[2] || 0) + .4); e.style.animationDuration = `${seg}s`; // o balão é a legenda: fica enquanto a voz dura
+  $('#flutua').append(e); setTimeout(() => e.remove(), seg * 1000); ultFala = T; Som.voz(`${k}-${tipo}-${i}`);
 }
 // depois do golpe, no máximo uma pessoa comenta; queda e chefe caindo passam na frente
 function comenta(u, ev) {
@@ -830,7 +829,6 @@ async function lutaArena(r) {
 // ---------- ações ----------
 const gasta = (o, f = 0) => { E.ouro -= o; E.ferro -= f; };
 const ACOES = {
-  voz() { E.visu.voz = idioma() === 'en' ? 'pt' : 'en'; salva(); telaEstrada(); const c = timeApto()[0] || E.cartas[0]; Som.voz(`${c.classe}-luta-0`, idioma()); },
   som() { E.som = !E.som; Som.liga(E.som); salva(); modo === 'estrada' ? telaEstrada() : topoCripta(); },
   herois: janelaHerois, melhorias: janelaMelhorias, taverna: janelaTaverna, missoes: janelaMissoes, estrada: telaEstrada, mapa: telaMapa,
   fusao() { sel = sel2 = null; picks = []; janelaFusao(); },

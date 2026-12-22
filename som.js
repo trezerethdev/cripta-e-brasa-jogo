@@ -78,18 +78,18 @@ const Som = (() => {
   // a música recua enquanto alguém fala
   function abafa(seg) { const g = trilha.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(.22, t, .05); g.setTargetAtTime(1, t + seg, .5); }
   // ---------- vozes ----------
-  // um arquivo por pessoa e idioma, com todas as falas dela em fila; VOZES (vozes.js) diz onde cada uma começa e quanto dura
+  // um arquivo por pessoa, só em inglês, com todas as falas dela em fila; VOZES (vozes.js) diz onde cada uma começa e quanto dura
   const folhas = {}; let falando;
-  const folha = (lg, k) => folhas[lg + k] ??= fetch(`voz/${lg}-${k}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).catch(() => { delete folhas[lg + k]; });
-  async function voz(fala, lg) {
-    const v = VOZES[lg][fala]; if (!ac || !ligado || !v) return;
-    const pediu = ac.currentTime, b = await folha(lg, v[0]); if (!b || !ligado || ac.currentTime - pediu > 1) return; // chegou tarde: a hora da fala passou
+  const folha = k => folhas[k] ??= fetch(`voz/en-${k}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).catch(() => { delete folhas[k]; });
+  async function voz(fala) {
+    const v = VOZES[fala]; if (!ac || !ligado || !v) return;
+    const pediu = ac.currentTime, b = await folha(v[0]); if (!b || !ligado || ac.currentTime - pediu > 1) return; // chegou tarde: a hora da fala passou
     try { falando?.stop(); } catch { /* já tinha acabado */ }
     const s = falando = ac.createBufferSource(), m = ac.createGain(); s.buffer = b; m.gain.value = VOLUME_VOZ; s.connect(m).connect(saida); manda(m, .18); abafa(v[2] + .12); s.start(ac.currentTime + .12, v[1], v[2]); // a música abre espaço antes da primeira sílaba
   }
   const api = {
     inicia, voz, toca: n => { if (ac && ligado && FX[n]) FX[n](); }, musica: k => { if (k === quer) return; quer = k; if (ac && ligado) comeca(); },
-    prepara: (ks, lg) => { if (ac && ligado) for (const k of ks) folha(lg, k); },
+    prepara: ks => { if (ac && ligado) for (const k of ks) folha(k); },
     liga(v) { ligado = v; if (geral) geral.gain.value = v ? .5 : 0; if (!ac) return; if (v) ac.resume(); v ? quer && !tocando && comeca() : some(.3); if (!v) try { falando?.stop(); } catch { /* já tinha acabado */ } },
     pausa(p) { if (ac) p ? ac.suspend() : ac.resume(); anda(); },
   };
