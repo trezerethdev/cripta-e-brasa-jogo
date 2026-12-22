@@ -50,7 +50,7 @@ const FALAS = {
     critico: [['BUM! Eu amo isso!', 'BOOM! I love it!'], ['Dose dupla!', 'Double dose!']],
     abate: [['Derreteu direitinho.', 'Melted. Beautiful.'], ['Funcionou!', 'It worked!']],
     ferido: [['Cuidado com os vidros!', 'Mind the glass!'], ['Agora eu fervo!', 'Now I boil!']],
-    queda: [['Tenho um frasco pra isso!', 'I have a bottle for that!'], ['Não ouse morrer!', 'Do not you dare die!']],
+    queda: [['Tenho um frasco pra isso!', 'I have a bottle for that!'], ['Não ouse morrer!', "Don't you dare die!"]],
     curado: [['Tem mel nisso?', 'Is that honey?'], ['Nova em folha!', 'Good as new!']],
     anda: [['Não encoste no rosa.', 'Do not touch the pink one.'], ['Sentiu esse cheiro?', 'Smell that?']],
   },
