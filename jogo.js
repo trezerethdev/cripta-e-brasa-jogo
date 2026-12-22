@@ -597,7 +597,7 @@ async function mostra(ev) {
     if (e.t === 'efeito' && e.e.t === 'carga' && (E.visu.carga || 0) < 3) { E.visu.carga = (E.visu.carga || 0) + 1; aviso(`${e.u.nome} prepara um golpe enorme: atordoe ou proteja o grupo`); }
     if (e.u.st.some(q => q.t === 'placa') && !E.visu.placa) { E.visu.placa = 1; aviso('Placas cortam o dano pela metade. Gelo e impacto quebram duas por golpe'); }
     const u = e.u, y = (u.tam > 1 ? 34 : 60) + (alto[u.id] = (alto[u.id] ?? -11) + 11);
-    if (e.t === 'dano') { u.pose = 'hit'; u.flash = T; if (noPerto(u)) u.av = -7; cena.treme = e.crit ? 7 : e.dot ? 1.5 : 3.5; num_(u, y, e.crit ? `${e.v}!` : e.v, e.dot ? COR_EF[e.dot] : e.crit ? '#ffd35a' : '#ffffff', e.crit ? 'crit' : ''); if (e.crit) Som.toca('critico'); else if (e.dot) Som.toca('veneno'); }
+    if (e.t === 'dano') { u.pose = 'hit'; u.flash = T; if (noPerto(u)) u.av = u.tam > 1 ? -7 : -20; cena.treme = e.crit ? 7 : e.dot ? 1.5 : 3.5; num_(u, y, e.crit ? `${e.v}!` : e.v, e.dot ? COR_EF[e.dot] : e.crit ? '#ffd35a' : '#ffffff', e.crit ? 'crit' : ''); if (e.crit) Som.toca('critico'); else if (e.dot) Som.toca('veneno'); }
     else if (e.t === 'erra') { u.esq = T; if (SPR[vis(u)].esquiva) u.pose = 'esquiva'; u.av = u.tam > 1 ? -12 : -26; num_(u, y, 'Esquivou', '#e8eef0', 'peq'); Som.toca('erra'); }
     else if (e.t === 'cura') { if (e.v) num_(u, y, `+${e.v}`, '#8ccf5a'); }
     else if (e.t === 'resiste') num_(u, y, 'Resistiu', '#b9c4d0', 'peq');
