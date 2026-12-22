@@ -464,6 +464,7 @@ function montaSprites() {
       g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff4dc'; g.fillRect(0, 0, CEL.w, CEL.h);
     }
   }
+  for (const t in VISUAIS) for (const v in VISUAIS[t]) { SPR[v] = { ...SPR[t] }; BRANCO[v] = { ...BRANCO[t] }; } // se a arte final não carregar, fica o desenho da classe
 }
 // Arte final (arte.js): o dobro da definição, no mesmo espaço da tela. Quem ainda não tem segue desenhado por código.
 const QUADROS_ARTE = [...POSES.slice(0, 6), 'ataque', 'skill', 'hit'], PREPARO = {}; // depois deles vêm os quadros de preparo do ataque
@@ -478,6 +479,9 @@ async function carregaArte() {
     PREPARO[tipo] = []; for (let i = QUADROS_ARTE.length; i < im.width / (CEL.w * 2); i++) PREPARO[tipo].push(corta(i));
   }));
 }
+// Mesma classe, outra pessoa: o nome decide o visual, sem mudar força nem habilidade
+const VISUAIS = { ladina: { ladina2: ['Mirra', 'Zilda', 'Salina'] } };
+function visualDe(tipo, nome) { for (const v in VISUAIS[tipo]) if (VISUAIS[tipo][v].includes(nome)) return v; return tipo; }
 const poeSprite = (g, im, x, y) => g.drawImage(im, x, y, CEL.w, CEL.h);
 // Canto superior esquerdo do sprite dado o ponto dos pés
 const origem = (tipo, x, y) => [Math.round(x - (ESPELHADOS.includes(tipo) ? CEL.w - 1 - PE.x : PE.x)), Math.round(y - PE.y)];

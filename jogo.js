@@ -49,7 +49,7 @@ if (!Array.isArray(E.denuncias) || !E.denuncias.every(ehCodigo)) E.denuncias = [
 if (!E.perfil || nameProblem(E.perfil.nome)) E.perfil = { nome: '', avatar: 'guerreiro' };
 if (!R.CLASSES[E.perfil.avatar] && !R.UNICOS[E.perfil.avatar]) E.perfil.avatar = 'guerreiro';
 let B = R.bonus(E.arvore, E.fogo);
-const vis = c => c.unico || c.classe, tracoDe = c => R.TRACOS[c.traco], descanso = () => R.DESCANSO + (B.descanso || 0);
+const vis = c => c.unico || visualDe(c.vis || c.classe || c.tipo, c.nome), tracoDe = c => R.TRACOS[c.traco], descanso = () => R.DESCANSO + (B.descanso || 0);
 const salva = () => { try { localStorage.setItem(CHAVE, JSON.stringify(E)); } catch { /* idem */ } };
 const arrumaTime = () => { E.time = R.formacao(E.time.map(carta).filter(Boolean)).map(c => c.id); };
 const carta = id => E.cartas.find(c => c.id === id);
@@ -310,7 +310,7 @@ const xHeroi = p => W / 2 - 26 - (p - 1) * Math.min(39, (W / 2 - 46) / 3), xIni 
 const xAlvoDe = u => { const p = R.postos(luta, u), m = p.reduce((a, b) => a + b, 0) / p.length; return u.lado === 'h' ? xHeroi(m) : xIni(m); };
 function topoCripta() {
   const r = exp.arena;
-  $('#topo').innerHTML = `${r ? `<div class="rival">${img(retrato(r.avatar))}<div>${r.nome}${chip('fogo', luta ? luta.rival.chama : '')}</div></div>` : `<div class="rota" aria-label="Passo ${exp.i + 1} de 7">${exp.passos.map((p, i) => `<i class="${i < exp.i ? 'ok' : i === exp.i ? 'ja' : ''} ${p.t === 'chefe' ? 'chefe' : ''}"></i>`).join('')}</div>`}<div class="meio">${luta ? `<div class="fila">${[luta.atual, ...luta.fila].filter(Boolean).slice(0, W < 350 ? 5 : 7).map(u => `<i class="${u.lado}">${img(retrato(u.vis || u.tipo), u.nome)}</i>`).join('')}</div>` : ''}</div>
+  $('#topo').innerHTML = `${r ? `<div class="rival">${img(retrato(r.avatar))}<div>${r.nome}${chip('fogo', luta ? luta.rival.chama : '')}</div></div>` : `<div class="rota" aria-label="Passo ${exp.i + 1} de 7">${exp.passos.map((p, i) => `<i class="${i < exp.i ? 'ok' : i === exp.i ? 'ja' : ''} ${p.t === 'chefe' ? 'chefe' : ''}"></i>`).join('')}</div>`}<div class="meio">${luta ? `<div class="fila">${[luta.atual, ...luta.fila].filter(Boolean).slice(0, W < 350 ? 5 : 7).map(u => `<i class="${u.lado}">${img(retrato(vis(u)), u.nome)}</i>`).join('')}</div>` : ''}</div>
     <button data-a="rapido" class="${rapido ? 'on' : ''}">${rapido ? '2x' : '1x'}</button>${luta ? `<button data-a="auto" class="${auto ? 'on' : ''}">Auto</button>` : ''}<button data-a="som" aria-label="Som">${img(icone(E.som ? 'som' : 'mudo'))}</button><button data-a="recuar">Recuar</button><div class="chama"></div>`;
   mostraChama();
 }
@@ -536,7 +536,7 @@ function painel(u, espera_) {
   if (!u) { $('#base').innerHTML = '<div class="painel"></div>'; return; }
   const meu = u.lado === 'h' && !espera_, s = vez && u.skills[vez.k];
   const sts = u.st.map(e => e.t === 'buff' ? `${e.v > 0 ? '+' : ''}${e.v} ${R.ATRIBUTOS[e.stat]}` : `${R.NOME_EF[e.t]}${['marca', 'atordoa', 'carga'].includes(e.t) ? '' : e.t === 'fraco' ? ` -${e.v}%` : ' ' + e.v}`).join(', ');
-  $('#base').innerHTML = `<div class="painel"><div class="quem">${img(retrato(u.vis || u.tipo))}<div><b>${u.nome}</b><small>Vida ${u.vida}/${u.max}</small><small>${sts || (R.CLASSES[u.tipo]?.nome || '')}</small></div></div>
+  $('#base').innerHTML = `<div class="painel"><div class="quem">${img(retrato(vis(u)))}<div><b>${u.nome}</b><small>Vida ${u.vida}/${u.max}</small><small>${sts || (R.CLASSES[u.tipo]?.nome || '')}</small></div></div>
     <div class="acoes">${u.lado === 'h' ? u.skills.map((q, i) => `<button class="sk ${vez && vez.k === i ? 'on' : ''}" data-a="sk" data-v="${i}" aria-label="${q.nome}" ${meu && R.podeUsar(luta, u, q) ? '' : 'disabled'}>${img(icone(q.icone))}${pontos(q)}<em>${q.nv}</em>${u.cd[q.id] > 0 ? `<u>${u.cd[q.id]}</u>` : ''}</button>`).join('') + `<button class="sk mini" data-a="passa" aria-label="Passar a vez" ${meu ? '' : 'disabled'}>${img(icone('passar'))}</button>` : ''}</div>
     <div class="desc">${!meu ? `<b>${u.lado === 'i' ? 'Vez do inimigo' : 'Automático'}</b>` : s ? `<b>${s.nome}</b><span>${R.descreve(s)}</span>` : '<b>Sem alvo</b><span>Passe a vez</span>'}</div></div>`;
 }
@@ -585,13 +585,13 @@ function unidade(u, fora) {
   const d = u.lado === 'h' ? 1 : -1, x = u.x + u.avv * d, tremor = u.flash && T - u.flash < .2 ? Math.round(Math.sin(T * 90) * 2) : 0, andando = !u.caiu && !fora && Math.abs(xAlvoDe(u) - u.x) > 6;
   const fase = T * 1.8 + (u.id.charCodeAt(u.id.length - 1) % 7) * .3, pose = u.caiu ? 'hit' : u.pose || (andando ? 'anda' + (Math.floor(T * 8) % 4) : 'idle' + (Math.floor(fase) % 2));
   if (pose !== u.poseAnt) { u.poseAnt = pose; u.poseT = T; }
-  const prep = pose === 'ataque' && PREPARO[u.vis || u.tipo], quadro_ = prep && prep[Math.floor((T - u.poseT) / .095)]; // ergue a arma antes do golpe
+  const prep = pose === 'ataque' && PREPARO[vis(u)], quadro_ = prep && prep[Math.floor((T - u.poseT) / .095)]; // ergue a arma antes do golpe
   const alfa = u.caiu ? 1 - morto / .7 : u.nasce && T - u.nasce < .5 ? (T - u.nasce) * 2 : 1;
   sombra(x, u.tam > 1 ? 30 : 13);
   if (vez && vez.u === u) { const b = Math.floor(T * 3) % 2; ret(g, '#ffd35a', Math.round(x) - 13 - b, PES + 2, 4, 1); ret(g, '#ffd35a', Math.round(x) + 10 + b, PES + 2, 4, 1); }
   const vira = u.lado === 'i' && u.tipo in R.CLASSES; if (vira) { g.save(); g.translate(Math.round(x) * 2, 0); g.scale(-1, 1); } // herói rival olha para a esquerda
-  pinta_(u.vis || u.tipo, pose, x + tremor, PES + (u.caiu ? Math.round(morto * 14) : 0), { alfa, quadro: quadro_, branco: u.flash && T - u.flash < .09 });
-  if (cena.foco && !cena.foco.includes(u)) { const [a, b] = origem(u.tipo, x, PES); g.globalAlpha = .55; g.filter = 'brightness(0)'; poeSprite(g, SPR[u.vis || u.tipo][pose], a, b); g.filter = 'none'; g.globalAlpha = 1; }
+  pinta_(vis(u), pose, x + tremor, PES + (u.caiu ? Math.round(morto * 14) : 0), { alfa, quadro: quadro_, branco: u.flash && T - u.flash < .09 });
+  if (cena.foco && !cena.foco.includes(u)) { const [a, b] = origem(u.tipo, x, PES); g.globalAlpha = .55; g.filter = 'brightness(0)'; poeSprite(g, SPR[vis(u)][pose], a, b); g.filter = 'none'; g.globalAlpha = 1; }
   if (vira) g.restore();
   if (u.caiu) return;
   if (u.tipo === 'rei' && u.furia === 0) for (const [a, b, n] of [[-24, 0, 16], [-15, 1, 10], [18, 1, 12], [27, 0, 17], [2, -84, 15]]) chama(g, Math.round(x + a), PES + b, T + a, n); // fúria
@@ -873,7 +873,7 @@ function quadro(ms) {
   if (seg > 1) { seg = 0; if (!document.hidden) { const s = R.passaTempo(E, Date.now()); atualizaRecursos(); salva(); if (s.cartas.length && modo === 'estrada') aviso(`Carta nova nos Vilarejos: ${s.cartas[0].nome}`); } }
   tickGuia();
   if (modo === 'estrada') { tickEstrada(dt); cenaEstrada(); }
-  else if (modo === 'mapa') { tickMapa(dt); const c = timeApto()[0]; ret(g, '#142450', 0, 0, W, ALT); desenhaMapa(g, W, T, c && { x: Math.round(grupo.x), y: Math.round(grupo.y), img: SPR[c.classe][grupo.indo != null ? 'anda' + (Math.floor(T * 8) % 4) : 'idle0'] }); }
+  else if (modo === 'mapa') { tickMapa(dt); const c = timeApto()[0]; ret(g, '#142450', 0, 0, W, ALT); desenhaMapa(g, W, T, c && { x: Math.round(grupo.x), y: Math.round(grupo.y), img: SPR[vis(c)][grupo.indo != null ? 'anda' + (Math.floor(T * 8) % 4) : 'idle0'] }); }
   else if (exp && salas) cenaCripta();
 }
 document.addEventListener('visibilitychange', () => { Som.pausa(document.hidden || !E.som); if (document.hidden) salva(); else volta_(); });
