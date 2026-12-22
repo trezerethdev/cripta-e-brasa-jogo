@@ -1,29 +1,36 @@
 // Som todo sintetizado: efeitos curtos e ambiente (estrada: dedilhado; cripta: vento, goteiras e sino distante).
 const Som = (() => {
-  let ac, geral, ruidoBuf, vento, ligado = true, clima = 'estrada', passo = 0;
+  let ac, geral, eco, ruidoBuf, vento, ligado = true, clima = 'estrada', passo = 0;
   function inicia() {
     if (ac) { if (ligado && !document.hidden) ac.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    ac = new AC(); geral = ac.createGain(); geral.gain.value = ligado ? .5 : 0; geral.connect(ac.destination);
+    ac = new AC(); geral = ac.createGain(); geral.gain.value = ligado ? .5 : 0; 
+    const lima = ac.createDynamicsCompressor(); lima.threshold.value = -14; lima.ratio.value = 6; lima.attack.value = .002; lima.release.value = .18; geral.connect(lima).connect(ac.destination); // junta camadas graves sem estourar o alto-falante
+    // eco de pedra: dá corpo e tamanho às pancadas
+    const n = ac.sampleRate * 1.7, sala = ac.createBuffer(2, n, ac.sampleRate), conv = ac.createConvolver(), tira = ac.createBiquadFilter(); eco = ac.createGain(); eco.gain.value = .55;
+    for (let c = 0; c < 2; c++) { const q = sala.getChannelData(c); for (let i = 0; i < n; i++) q[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2; }
+    conv.buffer = sala; tira.type = 'lowpass'; tira.frequency.value = 2400; eco.connect(conv).connect(tira).connect(geral);
     ruidoBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const d = ruidoBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const s = ac.createBufferSource(), f = ac.createBiquadFilter(); vento = ac.createGain();
     s.buffer = ruidoBuf; s.loop = true; f.type = 'bandpass'; f.frequency.value = 260; f.Q.value = .8; vento.gain.value = .05; s.connect(f).connect(vento).connect(geral); s.start();
     setInterval(ambiente, 400);
   }
-  function nota(f, dur, vol, tipo = 'square', f2 = f, atraso = 0) {
+  function nota(f, dur, vol, tipo = 'square', f2 = f, atraso = 0, molhado = 0) {
     if (!ac) return;
     const t = ac.currentTime + atraso, o = ac.createOscillator(), g = ac.createGain();
     o.type = tipo; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    o.connect(g).connect(geral); o.start(t); o.stop(t + dur + .02);
+    o.connect(g).connect(geral); if (molhado) manda(g, molhado); o.start(t); o.stop(t + dur + .02);
   }
-  function chiado(dur, vol, freq, tipo = 'lowpass') {
+  const manda = (de, v) => { const m = ac.createGain(); m.gain.value = v; de.connect(m).connect(eco); };
+  // f2: o filtro desliza até lá, para lâmina passando e fogo abrindo
+  function chiado(dur, vol, freq, tipo = 'lowpass', atraso = 0, molhado = 0, f2 = freq) {
     if (!ac) return;
-    const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-    s.buffer = ruidoBuf; f.type = tipo; f.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    s.connect(f).connect(g).connect(geral); s.start(t, Math.random()); s.stop(t + dur);
+    const t = ac.currentTime + atraso, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = ruidoBuf; f.type = tipo; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(f2, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    s.connect(f).connect(g).connect(geral); if (molhado) manda(g, molhado); s.start(t, Math.random()); s.stop(t + dur);
   }
   function ambiente() {
     if (!ligado || ac.state !== 'running') return;
@@ -53,22 +60,33 @@ const Som = (() => {
       if (passo % 16 === 0) nota(E[(passo / 2) % 16] / 2, 5, .045, 'sine');
     }
   }
+  // tambor: o peso de toda pancada. aço: lâmina e placa vibrando, com parciais que não combinam, como metal de verdade
+  const tambor = (f, vol, dur, atraso = 0, molhado = .5) => { nota(f * 2.6, dur, vol, 'sine', f, atraso, molhado); chiado(.03, vol * .7, 1800, 'lowpass', atraso); };
+  const aco = (f, vol, dur, atraso = 0) => [1, 1.51, 2.32, 3.17, 4.43].forEach((r, i) => nota(f * r, dur / (1 + i * .45), vol / (1 + i * .6), 'triangle', f * r * .985, atraso, .6));
   const FX = {
-    corte: () => { chiado(.14, .3, 2600, 'highpass'); nota(320, .1, .08, 'sawtooth', 90); }, impacto: () => { chiado(.2, .5, 420); nota(110, .22, .22, 'square', 40); },
-    flecha: () => { chiado(.12, .2, 3800, 'highpass'); nota(900, .1, .05, 'triangle', 300); }, fogo: () => { chiado(.5, .45, 900); nota(140, .4, .1, 'sawtooth', 50); },
-    gelo: () => { nota(1900, .25, .06, 'triangle', 900); nota(2500, .2, .04, 'triangle', 1400, .05); }, raio: () => { chiado(.3, .4, 5000, 'highpass'); nota(1200, .2, .08, 'sawtooth', 60); },
-    meteoro: () => { nota(900, .4, .08, 'sawtooth', 70); chiado(.8, .6, 500); nota(70, .7, .3, 'square', 28, .2); },
-    explode: () => { chiado(.7, .7, 700); nota(95, .6, .3, 'square', 24); nota(420, .2, .1, 'sawtooth', 60); }, quebra: () => { chiado(.25, .4, 3000, 'highpass'); [1400, 1050, 760].forEach((f, i) => nota(f, .18, .07, 'square', f * .6, i * .05)); },
-    luz: () => [523, 659, 784, 1047].forEach((f, i) => nota(f, .35, .05, 'triangle', f, i * .06)), veneno: () => { nota(260, .2, .08, 'sine', 520); nota(340, .2, .07, 'sine', 180, .09); },
-    trevas: () => { nota(170, .6, .11, 'sawtooth', 55); nota(176, .6, .09, 'sawtooth', 52); }, escudo: () => { nota(392, .25, .07, 'triangle'); nota(587, .4, .06, 'triangle', 587, .08); }, fumaca: () => chiado(.5, .3, 700),
-    erra: () => chiado(.1, .12, 1500, 'bandpass'), critico: () => { nota(90, .3, .28, 'square', 35); nota(1400, .15, .06, 'square', 500); }, cai: () => { nota(220, .6, .1, 'sawtooth', 45); chiado(.4, .25, 300); },
+    avanca: () => { chiado(.28, 3, 300, 'bandpass', 0, .8, 1500); nota(130, .3, .3, 'sine', 60, 0, .4); }, emboscada: () => { tambor(48, .5, .7); tambor(48, .35, .6, .2); tambor(40, .6, 1.1, .42, .9); nota(98, 1.4, .06, 'sawtooth', 92, .42, .7); },
+    pancada: () => { tambor(48, 1, .5, 0, .9); nota(240, .16, .3, 'square', 62, 0, .6); chiado(.16, 1, 1600, 'lowpass', 0, .8, 200); },
+    corte: () => { chiado(.16, .4, 1500, 'bandpass', 0, .3, 6500); aco(1150, .09, .55, .07); chiado(.1, .35, 3200, 'highpass', .07, .3); }, impacto: () => { chiado(.12, .22, 500, 'bandpass', 0, 0, 1400); tambor(52, .7, .4, .07, .8); aco(410, .1, .4, .07); },
+    flecha: () => { nota(190, .09, .2, 'triangle', 120); chiado(.16, .35, 2200, 'bandpass', .02, .2, 5200); tambor(90, .3, .12, .1); }, fogo: () => { chiado(.75, .6, 260, 'lowpass', 0, .5, 2600); tambor(42, .5, .6, .06, .8); for (let i = 0; i < 6; i++) chiado(.03, .22, 3500, 'highpass', .15 + Math.random() * .5); },
+    gelo: () => { [2093, 2637, 3136, 3951].forEach((f, i) => nota(f, .7, .05, 'sine', f * .99, i * .035, .9)); chiado(.12, .4, 4200, 'highpass', .08, .6); tambor(70, .35, .25, .08); }, raio: () => { chiado(.07, .8, 2500, 'highpass', 0, .8); chiado(.9, .5, 1400, 'lowpass', .05, .9, 90); tambor(36, .7, 1, .04, 1); nota(2400, .12, .1, 'sawtooth', 70); },
+    meteoro: () => { chiado(.35, .3, 2600, 'bandpass', 0, .3, 300); tambor(30, .9, 1.2, .24, 1); chiado(1, .7, 1600, 'lowpass', .24, .9, 100); },
+    explode: () => { tambor(32, .95, 1.1, 0, 1); chiado(.9, .8, 3000, 'lowpass', 0, .9, 110); for (let i = 0; i < 8; i++) chiado(.04, .2, 2600, 'highpass', .2 + Math.random() * .6, .4); }, quebra: () => { aco(760, .16, .5); chiado(.3, .5, 2600, 'highpass', 0, .5); tambor(60, .5, .3); [0, .09, .2, .28].forEach(a => aco(1500 + Math.random() * 900, .05, .25, a)); },
+    luz: () => { [262, 392, 523, 659, 784].forEach((f, i) => nota(f, 1.5, .11, 'sine', f * 1.002, i * .05, 1)); [1047, 1568].forEach((f, i) => nota(f, 1, .05, 'triangle', f, .25 + i * .09, 1)); }, veneno: () => { for (let i = 0; i < 6; i++) { const f = 180 + Math.random() * 260; nota(f, .15, .24, 'sine', f * 1.9, i * .07, .4); } chiado(.5, .35, 3000, 'highpass', 0, .5); },
+    trevas: () => { [73.4, 77.8, 110].forEach(f => nota(f, 1.3, .12, 'sawtooth', f * .7, 0, .9)); chiado(1, .3, 1200, 'bandpass', 0, 1, 180); tambor(38, .5, .8, .1, 1); }, escudo: () => { aco(330, .24, 1.2); tambor(65, .8, .4, 0, .9); }, fumaca: () => chiado(.8, 1, 1600, 'lowpass', 0, .5, 250),
+    erra: () => { chiado(.26, 4, 700, 'bandpass', 0, .6, 3800); nota(520, .18, .05, 'triangle', 190); }, critico: () => { tambor(28, 1, 1.3, 0, 1); aco(620, .16, 1.2); chiado(.5, .5, 5000, 'highpass', 0, .8, 1500); nota(1865, .5, .05, 'sawtooth', 220, 0, .7); }, cai: () => { tambor(40, .6, .9, .12, 1); nota(147, 1.6, .1, 'sawtooth', 73, 0, .9); aco(196, .08, 1.8, .15); },
     toque: () => nota(520, .05, .04, 'square', 640), nega: () => nota(150, .12, .06, 'square', 110), moeda: () => { nota(988, .07, .035, 'square'); nota(1319, .16, .035, 'square', 1319, .06); },
     passo: () => chiado(.05, .07, 500), fusao: () => { [196, 262, 330, 392, 523, 659, 784].forEach((f, i) => nota(f, .5, .06, 'triangle', f, i * .07)); chiado(.8, .25, 1200); },
     vitoria: () => [392, 523, 659, 784].forEach((f, i) => nota(f, i === 3 ? .7 : .18, .07, 'square', f, i * .13)), derrota: () => [330, 294, 262, 196].forEach((f, i) => nota(f, .45, .07, 'triangle', f, i * .25)),
-    sino: () => { nota(98, 4, .2, 'sine', 97); nota(233, 3, .1, 'sine', 232); nota(294, 2.4, .06, 'sine', 293); },
+    sino: () => { tambor(49, .3, .5, 0, .6); [[98, 5, .22], [196.5, 4, .1], [233, 3.4, .11], [294, 2.6, .07], [392, 1.8, .045], [531, 1.1, .03]].forEach(([f, d, v]) => nota(f, d, v, 'sine', f * .997, 0, .8)); },
   };
+  // murmúrio curto no tom de cada um, enquanto as falas não têm voz gravada
+  const TOM = { guerreiro: 98, ladina: 196, arcanista: 131, curandeira: 175, cacador: 87, alquimista: 220, coveiro: 49, rainha: 110, astronomo: 73, rei: 41 };
+  function voz(k) {
+    const f = TOM[k] || 120; if (!ac || !ligado) return;
+    for (let i = 0; i < 4; i++) { const q = f * [1, 1.12, .94, .84][i]; nota(q, .13, .32, 'sawtooth', q * .93, i * .11, .6); nota(q * 5.1, .1, .05, 'sine', q * 4.4, i * .11); }
+  }
   return {
-    inicia, toca: n => { if (ac && ligado && FX[n]) FX[n](); }, clima: c => { clima = c; },
+    inicia, voz, toca: n => { if (ac && ligado && FX[n]) FX[n](); }, clima: c => { clima = c; },
     liga(v) { ligado = v; if (geral) geral.gain.value = v ? .5 : 0; },
     pausa(p) { if (ac) p ? ac.suspend() : ac.resume(); },
   };

@@ -304,7 +304,7 @@ function tickGuia() {
 
 // ---------- expedição ----------
 const ABORTA = Symbol('recuou');
-let exp = null, luta = null, rapido = !!E.visu.rapido, auto = false, autoVolta = false, cena = { us: [], fx: [], treme: 0, foco: null };
+let exp = null, luta = null, rapido = !!E.visu.rapido, auto = false, autoVolta = false, cena = { us: [], fx: [], treme: 0 };
 const espera = ms => new Promise((ok, nao) => setTimeout(() => (exp && exp.recua ? nao(ABORTA) : ok()), rapido ? ms * .5 : ms));
 const xHeroi = p => W / 2 - 26 - (p - 1) * Math.min(39, (W / 2 - 46) / 3), xIni = p => W / 2 + 26 + (p - 1) * Math.min(39, (W / 2 - 46) / 3);
 const xAlvoDe = u => { const p = R.postos(luta, u), m = p.reduce((a, b) => a + b, 0) / p.length; return u.lado === 'h' ? xHeroi(m) : xIni(m); };
@@ -365,6 +365,7 @@ async function expedicao(volta) {
         guardaDescida();
         const p = exp.passos[exp.i]; topoCripta(); exp.prop = p.t === 'evento' ? p.id : p.t === 'fogueira' ? 'fogueira' : null; exp.cl = p.cl;
         if (exp.i) mudaChama(-1);
+        if (exp.i && talvez(.35)) { const c = um(cs); diz(c, 'anda', xAnda(c)); }
         await caminha(PARADA(exp.i));
         if (p.grupo) { if (!await combate(p)) { res = 'derrota'; break; } } else await evento(p);
       }
@@ -441,11 +442,11 @@ async function combate(p) {
   for (const { stat, v } of exp.bonus) for (const u of us) u.st.push({ t: 'buff', stat, v, n: 99 });
   exp.bonus = exp.bonus.filter(b => b.fica);
   luta = R.novaBatalha([...us], p.grupo.map(t => R.uniInimigo(t, dific)), p.t === 'luta' && { tipo: R.sorteia(p.grupo), prof: dific }, exp.chama);
-  cena = { us: [...us, ...luta.i], fx: [], treme: 0, foco: null };
+  cena = { us: [...us, ...luta.i], fx: [], treme: 0 };
   if (p.t === 'chefe') { autoVolta = auto; auto = false; } else if (autoVolta) { auto = true; autoVolta = false; } // o Auto para no chefe e volta na luta comum
   us.forEach((u, i) => { u.x = xAnda(exp.cs[i]); u.vv = u.vida; u.pose = null; }); luta.i.forEach((u, i) => { u.x = W + 40 + i * 34; u.vv = u.vida; });
   topoCripta(); painel(null);
-  if (p.t === 'chefe') { Som.toca('sino'); faixa_(...exp.m.chefe); if (autoVolta) aviso('O Auto parou no chefe. Ligue de novo se quiser'); await espera(1900); } else { faixa_('Uma emboscada'); await espera(1000); }
+  if (p.t === 'chefe') { Som.toca('sino'); faixa_(...exp.m.chefe); if (autoVolta) aviso('O Auto parou no chefe. Ligue de novo se quiser'); await espera(1500); const c = luta.i.find(x => FALAS[x.tipo]?.luta); if (c) { diz(c, 'luta'); await espera(1700); } } else { faixa_('Uma emboscada'); Som.toca('emboscada'); await espera(1000); if (talvez(.6)) diz(um(us), 'luta'); }
   if (!E.visu.luta) { E.visu.luta = 1; salva(); if (!comTutorial()) aviso('Toque numa habilidade e depois no alvo marcado'); }
   const res = await luta_();
   luta.atual = null; $('#unidades').innerHTML = ''; $('#base').innerHTML = '';
@@ -485,17 +486,79 @@ async function gastaChama(o, u) {
   exp.chama = luta.chama; if (luta.rival) topoCripta(); else mostraChama(); avisaLuz(antes);
   if (auto || u.lado === 'i') await espera(420);
 }
+// ---------- golpe em primeiro plano ----------
+// Quem age e quem recebe saltam para a frente, grandes; o resto da cena desfoca e escurece até o golpe acabar.
+const ritmo_ = () => (rapido ? 2 : 1), borrao = document.createElement('canvas');
+function lugarPerto(u) { // onde o lutador fica no primeiro plano e com que tamanho
+  const P = cena.perto, [q, ...alvos] = P.us, d = q.lado === 'h' ? 1 : -1, n = alvos.length, dano = P.bate ? Math.min(1, T - P.bate) * 9 : 0;
+  const e = u.tam > 1 ? 1.25 : n > 2 && u !== q ? 1.35 : 1.6;
+  if (u === q) return { x: W / 2 - (n ? d * W * .19 : 0) + d * dano, y: 132, e };
+  return { x: W / 2 + d * (W * .12 + (n > 1 ? alvos.indexOf(u) * Math.min(62, (W * .35 - 24) / (n - 1)) : 0) + (P.dor ? dano : 0)), y: 132, e };
+}
+const noPerto = u => cena.perto && !cena.perto.fim && cena.perto.us.includes(u);
+// número sobre o lutador, esteja ele no lugar normal ou no primeiro plano
+function num_(u, y, txt, cor, cls = '') { if (!noPerto(u)) return numero(u.x, y, txt, cor, cls); const p = lugarPerto(u); numero(p.x, Math.max(18, p.y - (PES - y) * p.e), txt, cor, cls + ' perto'); }
+const COR_FX = { fogo: '#a04a1c', meteoro: '#a04a1c', gelo: '#2f68a8', raio: '#8a7a20', luz: '#8a7a40', veneno: '#3f7a3a', trevas: '#4a2c80', escudo: '#2f5aa0' };
+function primeiroPlano() {
+  const P = cena.perto; if (!P) return;
+  const k = P.fim ? Math.max(0, 1 - (T - P.fim) * ritmo_() / .17) : Math.min(1, (T - P.t0) * ritmo_() / .15), s = k * k * (3 - 2 * k);
+  // desfoque barato que funciona em todo celular: encolhe a tela e estica de volta
+  borrao.width = Math.round(W / 3); borrao.height = ALT / 3; borrao.getContext('2d').drawImage(tela, 0, 0, borrao.width, borrao.height);
+  const z = 1 + .14 * s; g.globalAlpha = s; g.imageSmoothingEnabled = true; g.drawImage(borrao, W / 2 * (1 - z), 110 * (1 - z), W * z, ALT * z); g.imageSmoothingEnabled = false;
+  g.globalAlpha = .62 * s; ret(g, '#06040c', 0, 0, W, ALT); g.globalAlpha = 1;
+  const alvo = P.us[1] || P.us[0], c = lugarPerto(alvo), t = P.bate ? (T - P.bate) * ritmo_() : -1, meio = [Math.round(c.x), Math.round(c.y - 34 * c.e)];
+  g.globalCompositeOperation = 'lighter'; g.globalAlpha = s; poeLuz(g, COR_FX[P.fx] || '#6a3020', t >= 0 && t < .3 ? 120 : 84, ...meio); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  if (P.dor && t >= 0 && t < .3) for (let i = 0; i < 18; i++) { // riscos do impacto
+    const a = i * .349 + hash(i, 3) * .2, r0 = 40 + t * 260, r1 = r0 + 30 + hash(i, 4) * 60;
+    for (let r = r0; r < r1; r += 3) ret(g, P.crit ? '#ffd35a' : '#fff4dc', Math.round(meio[0] + Math.cos(a) * r * 1.3), Math.round(meio[1] + Math.sin(a) * r), 3 * (1 - t / .3) + 1, 2);
+  }
+  const naFrente = (u, f) => { const p = lugarPerto(u), e = 1 + (p.e - 1) * s; g.save(); g.translate(u.x + (p.x - u.x) * s, PES + (p.y - PES) * s); g.scale(e, e); g.translate(-u.x, -PES); f(); g.restore(); };
+  for (const u of [...P.us].reverse()) naFrente(u, () => unidade(u, true));
+  for (const q of cena.fx) if (P.us.includes(q.u)) naFrente(q.u, () => desenhaFx(q.t, q.x, (T - q.t0) / .5, q.inv));
+  if (P.dor && t >= 0 && t < .09 && !CALMO) { g.globalAlpha = P.crit ? .5 : .28; ret(g, '#fff4dc', 0, 0, W, ALT); g.globalAlpha = 1; }
+}
 async function golpe(u, s, alvo) {
-  const lista = R.emGrupo(s) ? R.alvos(luta, u, s) : [alvo];
-  faixaGolpe(u, s); u.pose = s.mult ? 'ataque' : 'skill'; u.av = s.mult ? 10 : 3; cena.foco = [u, ...lista];
-  if (!CALMO) { const x = (u.x + lista[0].x) / 2; tela.style.transformOrigin = `${x / W * 100}% 62%`; tela.style.transform = 'scale(1.14)'; }
-  await espera(Math.max(190, passoPreparo(u.tipo, vis(u)) * 2)); Som.toca(s.fx);
-  for (const x of lista) cena.fx.push({ t: s.fx, x: x.x, t0: T, inv: u.lado === 'i' });
+  const d = u.lado === 'h' ? 1 : -1, lista = (R.emGrupo(s) ? R.alvos(luta, u, s) : [alvo]).sort((a, b) => (a.x - b.x) * d), pose = s.mult ? 'ataque' : 'skill', passo = passoPreparo(u.tipo, vis(u));
+  faixaGolpe(u, s); u.pose = passo ? pose : 'idle0'; u.av = s.mult ? -5 : 0;
+  cena.perto = { us: [u, ...lista.filter(x => x !== u)], t0: T, fx: s.fx }; Som.toca('avanca');
+  await espera(Math.max(240, passo * 2));
+  u.pose = pose; u.av = s.mult ? 19 : 3; Som.toca(s.fx);
+  for (const x of lista) cena.fx.push({ t: s.fx, x: x.x, u: x, t0: T, inv: u.lado === 'i' });
   await espera(90);
-  await mostra(R.usa(luta, u, s, alvo), u);
-  await espera(440);
-  for (const x of cena.us) if (x.vida > 0) x.pose = null;
-  u.av = 0; cena.foco = null; tela.style.transform = ''; await espera(260);
+  const ev = R.usa(luta, u, s, alvo), dor = ev.filter(e => e.t === 'dano' && !e.dot), crit = dor.some(e => e.crit);
+  Object.assign(cena.perto, { bate: T, dor: dor.length > 0, crit });
+  for (const { u: x } of dor) if (!cena.perto.us.includes(x) && cena.us.includes(x)) cena.perto.us.push(x); // quem apanhou por tabela também vem para a frente
+  if (dor.length) Som.toca('pancada');
+  await mostra(ev, u);
+  await espera(crit ? 720 : 540);
+  cena.perto.fim = T; await espera(170);
+  for (const x of cena.us) { if (x.vida > 0) x.pose = null; x.av = 0; }
+  cena.perto = null; comenta(u, ev); await espera(130);
+}
+
+// ---------- falas ----------
+// sorteio próprio: o de regras.js tem semente na Arena, e gastar um número dele faria o servidor chegar a outro resultado
+let ultFala = -9; const ultimas = {}, um = l => l[Math.floor(Math.random() * l.length)], talvez = p => Math.random() < p;
+// quem = carta ou lutador. As falas ficam em falas.js
+function diz(quem, tipo, x = quem.x) {
+  const k = FALAS[quem.unico]?.[tipo] ? quem.unico : quem.classe || quem.tipo, l = FALAS[k]?.[tipo]; if (!l) return;
+  const id = k + tipo, i = ultimas[id] = l.length > 1 ? ((ultimas[id] ?? Math.floor(Math.random() * l.length)) + 1) % l.length : 0;
+  for (const e of document.querySelectorAll('.fala')) e.remove();
+  const e = document.createElement('div'), larg = Math.min(15, 1.6 + l[i][0].length * .46), a = Math.max(.4, Math.min(W / 10 - larg - .4, x / 10 - larg / 2));
+  e.className = 'fala'; e.textContent = l[i][0]; e.style.cssText = `left:${a}rem;width:${larg}rem;bottom:${(ALT - (quem.tam > 1 ? 34 : 58)) / 10}rem;--p:${x / 10 - a}rem`;
+  $('#flutua').append(e); setTimeout(() => e.remove(), 2400); ultFala = T; Som.voz(k);
+}
+// depois do golpe, no máximo uma pessoa comenta; queda e chefe caindo passam na frente
+function comenta(u, ev) {
+  const vivos = luta.h.filter(x => x.vida > 0), caiu = ev.filter(e => e.t === 'cai').map(e => e.u), chefe = caiu.find(x => FALAS[x.tipo]?.cai), amigo = caiu.find(x => x.lado === 'h');
+  if (chefe) return diz(chefe, 'cai');
+  if (amigo && vivos.length) return diz(um(vivos), 'queda');
+  if (T - ultFala < 4) return;
+  const ferido = ev.find(e => e.t === 'dano' && e.u.lado === 'h' && e.u.vida > 0 && e.u.vida < e.u.max * .35 && !e.u.gemeu)?.u, curado = ev.find(e => e.t === 'cura' && e.v > 0 && e.u !== u && e.u.lado === 'h')?.u;
+  if (ferido) { ferido.gemeu = true; return diz(ferido, 'ferido'); }
+  if (curado && talvez(.4)) return diz(curado, 'curado');
+  if (u.lado !== 'h' || u.vida <= 0) return;
+  if (caiu.length && talvez(.45)) diz(u, 'abate'); else if (ev.some(e => e.t === 'dano' && e.crit) && talvez(.6)) diz(u, 'critico');
 }
 function faixaGolpe(u, s) { const d = $('#base .desc'); if (d) d.innerHTML = `<b>${s.nome}</b><span>${u.nome}</span>`; }
 const COR_EF = { sangra: '#e0524a', veneno: '#8ccf5a', queima: '#f2a23a', atordoa: '#ffd35a', marca: '#ff8a70', fraco: '#b48af0', carga: '#ff9a3a', placa: '#b4bac8' };
@@ -505,21 +568,21 @@ async function mostra(ev) {
     if (e.t === 'efeito' && e.e.t === 'carga' && (E.visu.carga || 0) < 3) { E.visu.carga = (E.visu.carga || 0) + 1; aviso(`${e.u.nome} prepara um golpe enorme: atordoe ou proteja o grupo`); }
     if (e.u.st.some(q => q.t === 'placa') && !E.visu.placa) { E.visu.placa = 1; aviso('Placas cortam o dano pela metade. Gelo e impacto quebram duas por golpe'); }
     const u = e.u, y = (u.tam > 1 ? 34 : 60) + (alto[u.id] = (alto[u.id] ?? -11) + 11);
-    if (e.t === 'dano') { u.pose = 'hit'; u.flash = T; cena.treme = e.crit ? 4 : 2; numero(u.x, y, e.crit ? `${e.v}!` : e.v, e.dot ? COR_EF[e.dot] : e.crit ? '#ffd35a' : '#ffffff', e.crit ? 'crit' : ''); if (e.crit) Som.toca('critico'); else if (e.dot) Som.toca('veneno'); }
-    else if (e.t === 'erra') { numero(u.x, y, 'Errou', '#b9c4d0', 'peq'); Som.toca('erra'); }
-    else if (e.t === 'cura') { if (e.v) numero(u.x, y, `+${e.v}`, '#8ccf5a'); }
-    else if (e.t === 'resiste') numero(u.x, y, 'Resistiu', '#b9c4d0', 'peq');
-    else if (e.t === 'efeito') numero(u.x, y, e.e.t === 'buff' ? `${e.e.v > 0 ? '+' : ''}${e.e.v} ${R.ATRIBUTOS[e.e.stat]}` : { sangra: 'Sangrando', veneno: 'Envenenado', queima: 'Queimando', atordoa: 'Atordoado', marca: 'Marcado', fraco: 'Enfraquecido', carga: 'Preparando...', placa: `${e.e.n} placas` }[e.e.t], e.e.t === 'buff' ? (e.e.v > 0 ? '#7ec8ff' : '#b48af0') : COR_EF[e.e.t], 'peq');
-    else if (e.t === 'perde') numero(u.x, y, 'Perde a vez', '#ffd35a', 'peq');
-    else if (e.t === 'racha') { numero(u.x, y, 'Placas quebradas!', '#ffe9c0', 'peq'); Som.toca('quebra'); cena.treme = 4; cena.fx.push({ t: 'lascas', x: u.x, t0: T }); }
-    else if (e.t === 'explode') { Som.toca('explode'); cena.treme = 5; cena.fx.push({ t: 'explode', x: u.x, t0: T }); await espera(160); }
+    if (e.t === 'dano') { u.pose = 'hit'; u.flash = T; if (noPerto(u)) u.av = -7; cena.treme = e.crit ? 7 : e.dot ? 1.5 : 3.5; num_(u, y, e.crit ? `${e.v}!` : e.v, e.dot ? COR_EF[e.dot] : e.crit ? '#ffd35a' : '#ffffff', e.crit ? 'crit' : ''); if (e.crit) Som.toca('critico'); else if (e.dot) Som.toca('veneno'); }
+    else if (e.t === 'erra') { u.av = -12; num_(u, y, 'Errou', '#b9c4d0', 'peq'); Som.toca('erra'); }
+    else if (e.t === 'cura') { if (e.v) num_(u, y, `+${e.v}`, '#8ccf5a'); }
+    else if (e.t === 'resiste') num_(u, y, 'Resistiu', '#b9c4d0', 'peq');
+    else if (e.t === 'efeito') num_(u, y, e.e.t === 'buff' ? `${e.e.v > 0 ? '+' : ''}${e.e.v} ${R.ATRIBUTOS[e.e.stat]}` : { sangra: 'Sangrando', veneno: 'Envenenado', queima: 'Queimando', atordoa: 'Atordoado', marca: 'Marcado', fraco: 'Enfraquecido', carga: 'Preparando...', placa: `${e.e.n} placas` }[e.e.t], e.e.t === 'buff' ? (e.e.v > 0 ? '#7ec8ff' : '#b48af0') : COR_EF[e.e.t], 'peq');
+    else if (e.t === 'perde') num_(u, y, 'Perde a vez', '#ffd35a', 'peq');
+    else if (e.t === 'racha') { num_(u, y, 'Placas quebradas!', '#ffe9c0', 'peq'); Som.toca('quebra'); cena.treme = 4; cena.fx.push({ t: 'lascas', x: u.x, u, t0: T }); }
+    else if (e.t === 'explode') { Som.toca('explode'); cena.treme = 5; cena.fx.push({ t: 'explode', x: u.x, u, t0: T }); await espera(160); }
     else if (e.t === 'furia') { faixa_('A coroa se acende', 'O Rei bate mais forte'); Som.toca('meteoro'); cena.treme = 6; await espera(700); }
-    else if (e.t === 'quebra') numero(u.x, y, 'Golpe cancelado!', '#8ccf5a', 'peq');
-    else if (e.t === 'apaga') numero(u.x, y, 'Bônus apagados', '#b48af0', 'peq');
-    else if (e.t === 'limpa') numero(u.x, y, 'Purificado', '#fbf3d6', 'peq');
-    else if (e.t === 'salvo') { numero(u.x, y, 'Última Brasa', '#f2a23a', 'peq'); Som.toca('fogo'); }
+    else if (e.t === 'quebra') num_(u, y, 'Golpe cancelado!', '#8ccf5a', 'peq');
+    else if (e.t === 'apaga') num_(u, y, 'Bônus apagados', '#b48af0', 'peq');
+    else if (e.t === 'limpa') num_(u, y, 'Purificado', '#fbf3d6', 'peq');
+    else if (e.t === 'salvo') { num_(u, y, 'Última Brasa', '#f2a23a', 'peq'); Som.toca('fogo'); }
     else if (e.t === 'cai') { u.caiu = T; Som.toca('cai'); if (luta.rival) ; else if (u.lado === 'i') marca('abate'); else aviso(`${u.nome} caiu, mas volta ferido depois da luta`); await espera(200); }
-    else if (e.t === 'invoca') { if (e.reforco) aviso('O barulho da luta atraiu mais um'); u.x = xAlvoDe(u); u.vv = u.vida; u.nasce = T; cena.us.push(u); cena.fx.push({ t: 'trevas', x: u.x, t0: T }); }
+    else if (e.t === 'invoca') { if (e.reforco) aviso('O barulho da luta atraiu mais um'); u.x = xAlvoDe(u); u.vv = u.vida; u.nasce = T; cena.us.push(u); cena.fx.push({ t: 'trevas', x: u.x, u, t0: T }); }
   }
 }
 let vez = null;
@@ -585,13 +648,12 @@ function unidade(u, fora) {
   const d = u.lado === 'h' ? 1 : -1, x = u.x + u.avv * d, tremor = u.flash && T - u.flash < .2 ? Math.round(Math.sin(T * 90) * 2) : 0, andando = !u.caiu && !fora && Math.abs(xAlvoDe(u) - u.x) > 6;
   const fase = T * 1.8 + (u.id.charCodeAt(u.id.length - 1) % 7) * .3, pose = u.caiu ? 'hit' : u.pose || (andando ? 'anda' + (Math.floor(T * 8) % 4) : 'idle' + (Math.floor(fase) % 2));
   if (pose !== u.poseAnt) { u.poseAnt = pose; u.poseT = T; }
-  const passo = passoPreparo(u.tipo, vis(u)), prep = (pose === 'ataque' || pose === 'skill' && passo > 95) && PREPARO[vis(u)], quadro_ = prep && prep[Math.floor((T - u.poseT) * (rapido ? 2000 : 1000) / passo)]; // ergue a arma antes do golpe
+  const passo = passoPreparo(u.tipo, vis(u)), prep = (pose === 'ataque' || pose === 'skill' && passo > 130) && PREPARO[vis(u)], quadro_ = prep && prep[Math.floor((T - u.poseT) * (rapido ? 2000 : 1000) / passo)]; // ergue a arma antes do golpe
   const alfa = u.caiu ? 1 - morto / .7 : u.nasce && T - u.nasce < .5 ? (T - u.nasce) * 2 : 1;
   sombra(x, u.tam > 1 ? 30 : 13);
   if (vez && vez.u === u) { const b = Math.floor(T * 3) % 2; ret(g, '#ffd35a', Math.round(x) - 13 - b, PES + 2, 4, 1); ret(g, '#ffd35a', Math.round(x) + 10 + b, PES + 2, 4, 1); }
   const vira = u.lado === 'i' && u.tipo in R.CLASSES; if (vira) { g.save(); g.translate(Math.round(x) * 2, 0); g.scale(-1, 1); } // herói rival olha para a esquerda
   pinta_(vis(u), pose, x + tremor, PES + (u.caiu ? Math.round(morto * 14) : 0), { alfa, quadro: quadro_, branco: u.flash && T - u.flash < .09 });
-  if (cena.foco && !cena.foco.includes(u)) { const [a, b] = origem(u.tipo, x, PES); g.globalAlpha = .55; g.filter = 'brightness(0)'; poeSprite(g, SPR[vis(u)][pose], a, b); g.filter = 'none'; g.globalAlpha = 1; }
   if (vira) g.restore();
   if (u.caiu) return;
   if (u.tipo === 'rei' && u.furia === 0) for (const [a, b, n] of [[-24, 0, 16], [-15, 1, 10], [18, 1, 12], [27, 0, 17], [2, -84, 15]]) chama(g, Math.round(x + a), PES + b, T + a, n); // fúria
@@ -622,13 +684,14 @@ function cenaCripta() {
     if (exp.prop === 'sarcofago') sarcofago(g, Math.round(px - 33), PES + 2);
     if (exp.prop === 'altar') { altar(g, Math.round(px - 30), PES + 2); for (const [a, b] of [[-24, 8], [-18, 5], [22, 7]]) vela(g, [], Math.round(px + a), PES - 26, b), chama(g, Math.round(px + a + 1), PES - 26 - b, T + a, 3); }
     if (fog) { for (const [a, b, c, d] of [[-14, 0, 12, -5], [-12, -5, 14, 0]]) { const t = 12; for (let i = 0; i <= t; i++) ret(g, i % 4 ? '#47291a' : '#744a2a', Math.round(px + a + (c - a) * i / t), Math.round(PES + b + (d - b) * i / t) - 2, 4, 4); } for (const [a, n] of [[-5, 15], [5, 17], [0, 25]]) chama(g, Math.round(px + a), PES - 4, T + a, n); g.globalCompositeOperation = 'lighter'; poeLuz(g, '#5a2810', 62, px, PES - 12); g.globalCompositeOperation = 'source-over'; }
-    if (luta || cena.us.length) { const o = [...cena.us].filter(u => !u.caiu || T - u.caiu < .7); const f = cena.foco ? cena.foco[0] : null; for (const u of o) if (u !== f) unidade(u, !luta || !luta[u.lado].includes(u)); if (f && o.includes(f)) unidade(f, !luta || !luta[f.lado].includes(f)); cena.fx = cena.fx.filter(q => T - q.t0 < .5); for (const q of cena.fx) desenhaFx(q.t, q.x, (T - q.t0) / .5, q.inv); }
+    if (luta || cena.us.length) { const o = [...cena.us].filter(u => !u.caiu || T - u.caiu < .7); const f = cena.perto?.us || []; for (const u of o) if (!f.includes(u)) unidade(u, !luta || !luta[u.lado].includes(u)); cena.fx = cena.fx.filter(q => T - q.t0 < .5); for (const q of cena.fx) if (!f.includes(q.u)) desenhaFx(q.t, q.x, (T - q.t0) / .5, q.inv); }
     else for (const c of [...exp.cs].reverse()) { const i = exp.cs.indexOf(c), x = xAnda(c); sombra(x); pinta_(vis(c), exp.anda ? 'anda' + (Math.floor(T * (rapido ? 13 : 8) + i) % 4) : 'idle' + (Math.floor(T * 1.8 + i * .4) % 2), x); const l = 26, m = R.atributos(c, B).vida, bx = Math.round(x - 13); ret(g, TINTA, bx - 1, PES + 2, l + 2, 5); ret(g, '#3a1c24', bx, PES + 3, l, 3); ret(g, '#5fae4a', bx, PES + 3, Math.round(l * exp.vida[c.id] / m), 3); }
     if (exp.anda && Math.floor(T * 4) !== exp.ultPasso) { exp.ultPasso = Math.floor(T * 4); Som.toca('passo'); }
   } });
   vinheta(g, W);
   const breu = [0, .14, .3][R.LUZ.indexOf(R.luz(exp.chama))]; exp.breu = (exp.breu ?? breu) + (breu - (exp.breu ?? breu)) * Math.min(1, dtq * 3);
   if (exp.breu > .01) { g.globalAlpha = exp.breu; ret(g, '#04030a', 0, 0, W, ALT); g.globalAlpha = 1; }
+  primeiroPlano();
   g.restore();
 }
 const semPremios = () => ({ badalos: 0, abriu: 0, perolas: 0, estrelas: 0, brasas: 0, cartas: [], fechadas: Object.keys(R.MASMORRAS).filter(id => !R.aberta(E, id)) });
@@ -644,7 +707,7 @@ function premiaChefe() {
 }
 function fimExpedicao(res) {
   const { cs, caiu } = exp, venceu = res === 'vitoria', f = venceu ? 1 : .5, ouro = Math.round(exp.ouro * f), ferro = Math.round(exp.ferro * f);
-  luta = null; vez = null; cena = { us: [], fx: [], treme: 0, foco: null }; tela.style.transform = ''; $('#unidades').innerHTML = ''; $('#base').innerHTML = ''; $('#topo').innerHTML = '';
+  luta = null; vez = null; cena = { us: [], fx: [], treme: 0 }; $('#unidades').innerHTML = ''; $('#base').innerHTML = ''; $('#topo').innerHTML = '';
   delete E.desc; E.ouro += ouro; E.ferro += ferro;
   const reserva = E.cartas.filter(c => !cs.includes(c) && c.nivel < R.NIVEL_MAX), xpRes = reserva.map(c => R.xpReserva(c, cs, exp.xp)); // antes do time subir de nível
   const subiu = cs.map(c => R.ganhaXp(c, exp.xp)), subiuRes = reserva.filter((c, i) => R.ganhaXp(c, xpRes[i])).length;
@@ -720,7 +783,7 @@ async function lutaArena(r) {
   const lugares = Object.keys(R.MASMORRAS).filter(id => R.aberta(E, id)), id = R.sorteia(lugares);
   exp = { arena: r, vale, escolhas: [], m: R.MASMORRAS[id], onde: id, passos: [], i: 6, cam: PARADA(6), ate: PARADA(6), cs, vida: {}, prop: null, anda: false, ouro: 0, ferro: 0 };
   await abreCena(id);
-  luta = R.batalhaArena(partida ? R.timeValido(cs) : cs, r.cs, partida?.semente); exp.chama = luta.chama; cena = { us: [...luta.h, ...luta.i], fx: [], treme: 0, foco: null };
+  luta = R.batalhaArena(partida ? R.timeValido(cs) : cs, r.cs, partida?.semente); exp.chama = luta.chama; cena = { us: [...luta.h, ...luta.i], fx: [], treme: 0 };
   luta.h.forEach((u, i) => { u.x = -20 - i * 34; }); luta.i.forEach((u, i) => { u.x = W + 40 + i * 34; }); for (const u of cena.us) { u.vv = u.vida; u.pose = null; }
   topoCripta(); painel(null); Som.toca('sino'); faixa_('Arena', `Contra ${r.nome}`);
   try { await espera(1300); ok = await luta_() === 'vitoria'; } catch (e) { if (e !== ABORTA) throw e; }
@@ -730,7 +793,7 @@ async function lutaArena(r) {
     const antes = E.arena.pts, fim = { id: partida.id, escolhas: exp.escolhas }; E.arena.pend = fim; salva();
     try { const d = await chama_('fim', fim); delete E.arena.pend; ok = d.venceu === true; recebe(d); mudou = E.arena.pts - antes; } catch (e) { enviado = false; if (e.status >= 400 && e.status < 500) delete E.arena.pend; }
   } else { if (vale) mudou = R.pontuaArena(E, pontos, ok); if (!online()) rivais = null; }
-  luta = null; cena = { us: [], fx: [], treme: 0, foco: null }; tela.style.transform = ''; exp.fim = true; salva(); Som.toca(ok ? 'vitoria' : 'derrota');
+  luta = null; cena = { us: [], fx: [], treme: 0 }; exp.fim = true; salva(); Som.toca(ok ? 'vitoria' : 'derrota');
   janela(`<div class="cx fim" style="width:20rem"><h2 style="margin:0;font:400 2rem/1 'Jacquard 24',serif">${ok ? 'Vitória' : 'Derrota'}</h2><div class="centro">${img(retrato(r.avatar))}<b>${!vale ? 'Treino, sem pontos' : enviado ? `${mudou < 0 ? '−' : '+'}${Math.abs(mudou)} pontos` : 'Sem conexão: o resultado vai na próxima visita'}</b></div><div class="centro"><button data-a="volta">Sair</button><button class="forte" data-a="arena">Outro rival</button></div></div>`);
 }
 
@@ -871,7 +934,7 @@ function quadro(ms) {
   requestAnimationFrame(quadro);
   const dt = Math.min(.05, (ms - ult) / 1000); ult = ms; T += dt; dtq = dt; seg += dt;
   if (seg > 1) { seg = 0; if (!document.hidden) { const s = R.passaTempo(E, Date.now()); atualizaRecursos(); salva(); if (s.cartas.length && modo === 'estrada') aviso(`Carta nova nos Vilarejos: ${s.cartas[0].nome}`); } }
-  tickGuia();
+  tickGuia(); palco.classList.toggle('golpe', !!cena?.perto && !cena.perto.fim);
   if (modo === 'estrada') { tickEstrada(dt); cenaEstrada(); }
   else if (modo === 'mapa') { tickMapa(dt); const c = timeApto()[0]; ret(g, '#142450', 0, 0, W, ALT); desenhaMapa(g, W, T, c && { x: Math.round(grupo.x), y: Math.round(grupo.y), img: SPR[vis(c)][grupo.indo != null ? 'anda' + (Math.floor(T * 8) % 4) : 'idle0'] }); }
   else if (exp && salas) cenaCripta();
