@@ -108,7 +108,7 @@ function tickEstrada(dt) {
 function pinta_(tipo, pose, x, y = PES, o = {}) {
   const [a, b] = origem(tipo, x, y);
   if (o.alfa != null) g.globalAlpha = o.alfa;
-  poeSprite(g, o.quadro || (o.branco ? BRANCO : SPR)[tipo][pose], a, b);
+  poeSprite(g, (o.branco ? BRANCO : SPR)[tipo][pose], a, b);
   g.globalAlpha = 1;
 }
 const sombra = (x, l = 13) => { g.globalAlpha = .4; ret(g, '#05040a', Math.round(x - l), PES - 1, l * 2, 3); ret(g, '#05040a', Math.round(x - l + 3), PES - 2, l * 2 - 6, 5); g.globalAlpha = 1; };
@@ -508,11 +508,17 @@ async function gastaChama(o, u) {
 // ---------- golpe em primeiro plano ----------
 // Quem age e quem recebe saltam para a frente, grandes; o resto da cena desfoca e escurece até o golpe acabar.
 const ritmo_ = () => (rapido ? 2 : 1), borrao = document.createElement('canvas');
+// zoom que fecha devagar durante o golpe inteiro e dá um tranco no impacto
+function camera() {
+  const P = cena.perto; if (CALMO) return 1;
+  const b = P.bate ? (T - P.bate) * ritmo_() : 9;
+  return 1 + Math.min(1.5, (T - P.t0) * ritmo_()) * .05 + (P.dor ? Math.max(0, 1 - b / .18) * (P.crit ? .13 : .07) : 0);
+}
 function lugarPerto(u) { // onde o lutador fica no primeiro plano e com que tamanho
-  const P = cena.perto, [q, ...alvos] = P.us, d = q.lado === 'h' ? 1 : -1, n = alvos.length, dano = P.bate ? Math.min(1, T - P.bate) * 9 : 0;
-  const e = u.tam > 1 ? 1.25 : n > 2 && u !== q ? 1.35 : 1.6;
-  if (u === q) return { x: W / 2 - (n ? d * W * .19 : 0) + d * dano, y: 132, e };
-  return { x: W / 2 + d * (W * .12 + (n > 1 ? alvos.indexOf(u) * Math.min(62, (W * .35 - 24) / (n - 1)) : 0) + (P.dor ? dano : 0)), y: 132, e };
+  const P = cena.perto, [q, ...alvos] = P.us, d = q.lado === 'h' ? 1 : -1, n = alvos.length, c = camera(), t = CALMO ? 0 : (T - P.t0) * ritmo_();
+  const e = (u.tam > 1 ? 1.25 : n > 2 && u !== q ? 1.35 : 1.6) * c;
+  const x = u === q ? (n ? -W * .19 : 0) + t * 9 : W * .12 + (n > 1 ? alvos.indexOf(u) * Math.min(62, (W * .3 - 24) / (n - 1)) : 0) + t * 13; // todos deslizam devagar enquanto a pose dura
+  return { x: W / 2 + d * x * c, y: 132, e };
 }
 const noPerto = u => cena.perto && !cena.perto.fim && cena.perto.us.includes(u);
 // número sobre o lutador, esteja ele no lugar normal ou no primeiro plano
@@ -523,7 +529,7 @@ function primeiroPlano() {
   const k = P.fim ? Math.max(0, 1 - (T - P.fim) * ritmo_() / .17) : Math.min(1, (T - P.t0) * ritmo_() / .15), s = k * k * (3 - 2 * k);
   // desfoque barato que funciona em todo celular: encolhe a tela e estica de volta
   borrao.width = Math.round(W / 3); borrao.height = ALT / 3; borrao.getContext('2d').drawImage(tela, 0, 0, borrao.width, borrao.height);
-  const z = 1 + .14 * s; g.globalAlpha = s; g.imageSmoothingEnabled = true; g.drawImage(borrao, W / 2 * (1 - z), 110 * (1 - z), W * z, ALT * z); g.imageSmoothingEnabled = false;
+  const z = (1 + .14 * s) * (1 + (camera() - 1) * s); g.globalAlpha = s; g.imageSmoothingEnabled = true; g.drawImage(borrao, W / 2 * (1 - z), 110 * (1 - z), W * z, ALT * z); g.imageSmoothingEnabled = false;
   g.globalAlpha = .62 * s; ret(g, '#06040c', 0, 0, W, ALT); g.globalAlpha = 1;
   const alvo = P.us[1] || P.us[0], c = lugarPerto(alvo), t = P.bate ? (T - P.bate) * ritmo_() : -1, meio = [Math.round(c.x), Math.round(c.y - 34 * c.e)];
   g.globalCompositeOperation = 'lighter'; g.globalAlpha = s; poeLuz(g, COR_FX[P.fx] || '#6a3020', t >= 0 && t < .3 ? 120 : 84, ...meio); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
@@ -539,12 +545,12 @@ function primeiroPlano() {
 // todo dano põe a pose de golpe levado, também o de veneno no começo do turno: quem mostra o dano chama isto no fim
 const endireita = () => { for (const x of cena.us) { if (x.vida > 0) x.pose = null; x.av = 0; } };
 async function golpe(u, s, alvo) {
-  const d = u.lado === 'h' ? 1 : -1, lista = (R.emGrupo(s) ? R.alvos(luta, u, s) : [alvo]).sort((a, b) => (a.x - b.x) * d), pose = s.mult ? 'ataque' : 'skill', passo = passoPreparo(u.tipo, vis(u));
-  faixaGolpe(u, s); u.pose = passo ? pose : 'idle0'; u.av = s.mult ? -5 : 0;
+  const d = u.lado === 'h' ? 1 : -1, lista = (R.emGrupo(s) ? R.alvos(luta, u, s) : [alvo]).sort((a, b) => (a.x - b.x) * d), entra = 150;
+  faixaGolpe(u, s); u.pose = s.mult ? 'ataque' : 'skill'; u.av = s.mult ? -5 : 0;
   cena.perto = { us: [u, ...lista.filter(x => x !== u)], t0: T, fx: s.fx };
-  const preparo = Math.max(240, passo * 2), gravado = Som.golpe(s.id, (preparo + 90) / ritmo_() / 1000 + .045); if (!gravado) Som.toca('avanca');
-  await espera(preparo);
-  u.pose = pose; u.av = s.mult ? 19 : 3; if (!gravado) Som.toca(s.fx);
+  const gravado = Som.golpe(s.id, (entra + 90) / ritmo_() / 1000 + .045); if (!gravado) Som.toca('avanca');
+  await espera(entra);
+  u.av = s.mult ? 19 : 3; if (!gravado) Som.toca(s.fx);
   for (const x of lista) cena.fx.push({ t: s.fx, x: x.x, u: x, t0: T, inv: u.lado === 'i' });
   await espera(90);
   const ev = R.usa(luta, u, s, alvo), dor = ev.filter(e => e.t === 'dano' && !e.dot), crit = dor.some(e => e.crit);
@@ -553,7 +559,7 @@ async function golpe(u, s, alvo) {
   if (gravado) { if (!dor.length && ev.some(e => e.t === 'erra')) Som.corta(); } // todos esquivaram: a lâmina não acerta nada
   else if (dor.length) Som.toca('pancada');
   await mostra(ev, u);
-  await espera(crit ? 720 : 540);
+  await espera(crit ? 1000 : 800); // a pose fica no ar enquanto a câmera fecha
   cena.perto.fim = T; await espera(170);
   endireita(); cena.perto = null; comenta(u, ev); await espera(130);
 }
@@ -592,7 +598,7 @@ async function mostra(ev) {
     if (e.u.st.some(q => q.t === 'placa') && !E.visu.placa) { E.visu.placa = 1; aviso('Placas cortam o dano pela metade. Gelo e impacto quebram duas por golpe'); }
     const u = e.u, y = (u.tam > 1 ? 34 : 60) + (alto[u.id] = (alto[u.id] ?? -11) + 11);
     if (e.t === 'dano') { u.pose = 'hit'; u.flash = T; if (noPerto(u)) u.av = -7; cena.treme = e.crit ? 7 : e.dot ? 1.5 : 3.5; num_(u, y, e.crit ? `${e.v}!` : e.v, e.dot ? COR_EF[e.dot] : e.crit ? '#ffd35a' : '#ffffff', e.crit ? 'crit' : ''); if (e.crit) Som.toca('critico'); else if (e.dot) Som.toca('veneno'); }
-    else if (e.t === 'erra') { u.esq = T; u.av = u.tam > 1 ? -12 : -26; num_(u, y, 'Esquivou', '#e8eef0', 'peq'); Som.toca('erra'); }
+    else if (e.t === 'erra') { u.esq = T; if (SPR[vis(u)].esquiva) u.pose = 'esquiva'; u.av = u.tam > 1 ? -12 : -26; num_(u, y, 'Esquivou', '#e8eef0', 'peq'); Som.toca('erra'); }
     else if (e.t === 'cura') { if (e.v) num_(u, y, `+${e.v}`, '#8ccf5a'); }
     else if (e.t === 'resiste') num_(u, y, 'Resistiu', '#b9c4d0', 'peq');
     else if (e.t === 'efeito') num_(u, y, e.e.t === 'buff' ? `${e.e.v > 0 ? '+' : ''}${e.e.v} ${R.ATRIBUTOS[e.e.stat]}` : { sangra: 'Sangrando', veneno: 'Envenenado', queima: 'Queimando', atordoa: 'Atordoado', marca: 'Marcado', fraco: 'Enfraquecido', carga: 'Preparando...', placa: `${e.e.n} placas` }[e.e.t], e.e.t === 'buff' ? (e.e.v > 0 ? '#7ec8ff' : '#b48af0') : COR_EF[e.e.t], 'peq');
@@ -670,17 +676,15 @@ function unidade(u, fora) {
   u.avv = (u.avv || 0) + ((u.av || 0) - (u.avv || 0)) * Math.min(1, dtq * 22); u.vv += (u.vida - u.vv) * Math.min(1, dtq * 7);
   const d = u.lado === 'h' ? 1 : -1, x = u.x + u.avv * d, tremor = u.flash && T - u.flash < .2 ? Math.round(Math.sin(T * 90) * 2) : 0, andando = !u.caiu && !fora && Math.abs(xAlvoDe(u) - u.x) > 6;
   const fase = T * 1.8 + (u.id.charCodeAt(u.id.length - 1) % 7) * .3, pose = u.caiu ? 'hit' : u.pose || (andando ? 'anda' + (Math.floor(T * 8) % 4) : 'idle' + (Math.floor(fase) % 2));
-  if (pose !== u.poseAnt) { u.poseAnt = pose; u.poseT = T; }
-  const passo = passoPreparo(u.tipo, vis(u)), prep = (pose === 'ataque' || pose === 'skill' && passo > 130) && PREPARO[vis(u)], quadro_ = prep && prep[Math.floor((T - u.poseT) * (rapido ? 2000 : 1000) / passo)]; // ergue a arma antes do golpe
   const alfa = u.caiu ? 1 - morto / .7 : u.nasce && T - u.nasce < .5 ? (T - u.nasce) * 2 : 1;
   sombra(x, u.tam > 1 ? 30 : 13);
   if (vez && vez.u === u) { const b = Math.floor(T * 3) % 2; ret(g, '#ffd35a', Math.round(x) - 13 - b, PES + 2, 4, 1); ret(g, '#ffd35a', Math.round(x) + 10 + b, PES + 2, 4, 1); }
   const vira = u.lado === 'i' && u.tipo in R.CLASSES; if (vira) { g.save(); g.translate(Math.round(x) * 2, 0); g.scale(-1, 1); } // herói rival olha para a esquerda
-  const te = !u.caiu && u.esq ? T - u.esq : 9, salto = te < .24 && !(u.tam > 1) ? Math.sin(te / .24 * Math.PI) * 11 : 0, tomba = te < .5 ? Math.sin(te / .5 * Math.PI) * .2 : 0; // esquiva: salta para trás, inclina e deixa rastro
+  const te = !u.caiu && u.esq ? T - u.esq : 9, salto = te < .24 && !(u.tam > 1) ? Math.sin(te / .24 * Math.PI) * 11 : 0, tomba = te < .5 && pose !== 'esquiva' ? Math.sin(te / .5 * Math.PI) * .2 : 0; // esquiva: salta para trás, inclina e deixa rastro
   if (te < .34) for (let i = 3; i; i--) { const k = i / 4; pinta_(vis(u), pose, u.x + (x - u.x) * (1 - k) + 5 * k * d, PES - Math.round(salto * (1 - k)), { alfa: (1 - te / .34) * (.5 - i * .1) }); }
   if (te < .4) for (let i = 0; i < 8; i++) { g.globalAlpha = 1 - te / .4; ret(g, i % 2 ? '#8a8078' : '#c8bca8', Math.round(u.x + (6 + hash(i, 5) * 8 + te * 46 * hash(i, 7)) * d), Math.round(PES - 1 - te * 26 * hash(i, 9)), i % 3 ? 2 : 3, 2); g.globalAlpha = 1; }
   if (tomba) { g.save(); g.translate(x, PES); g.rotate(-tomba * d); g.translate(-x, -PES); }
-  pinta_(vis(u), pose, x + tremor, PES - Math.round(salto) + (u.caiu ? Math.round(morto * 14) : 0), { alfa, quadro: quadro_, branco: u.flash && T - u.flash < .09 });
+  pinta_(vis(u), pose, x + tremor, PES - Math.round(salto) + (u.caiu ? Math.round(morto * 14) : 0), { alfa, branco: u.flash && T - u.flash < .09 });
   if (tomba) g.restore();
   if (vira) g.restore();
   if (u.caiu) return;
@@ -689,7 +693,7 @@ function unidade(u, fora) {
     const h = u.tam > 1 ? 46 : 32, f = u.tam > 1 ? 56 : 38; g.globalCompositeOperation = 'lighter'; poeLuz(g, Math.sin(T * 7) > 0 ? '#c05a1c' : '#8a3c14', f, x, PES - h); g.globalCompositeOperation = 'source-over';
     for (let i = 0; i < 18; i++) { const a = i * 2.4 + T, k = 1 - (T * .9 + i * .29) % 1, z = k > .5 ? 3 : 2; ret(g, i % 3 ? '#ffd35a' : '#ffffff', Math.round(x + Math.cos(a) * f * k), Math.round(PES - h + Math.sin(a) * f * k), z, z); }
   }
-  const l = u.tam > 1 ? 52 : 26, bx = Math.round(u.x - l / 2), by = PES + 3;
+  const l = u.tam > 1 ? 52 : 26, bx = Math.round((fora ? x : u.x) - l / 2), by = PES + 3;
   ret(g, TINTA, bx - 1, by - 1, l + 2, 5); ret(g, '#3a1c24', bx, by, l, 3); ret(g, '#ffe9c0', bx, by, Math.round(l * Math.max(u.vv, u.vida) / u.max), 3); const v = Math.max(1, Math.round(l * Math.min(u.vv, u.vida) / u.max)); ret(g, u.lado === 'h' ? '#5fae4a' : '#c23a34', bx, by, v, 3); ret(g, u.lado === 'h' ? '#a6dc72' : '#f07a5a', bx, by, v, 1);
   const pl = R.placa(u); if (pl) for (let i = 0; i < pl.n; i++) { const a = Math.round(u.x - pl.n * 3.5) + i * 7, y = PES - 5; ret(g, TINTA, a - 1, y - 1, 8, 7); ret(g, '#6a6e80', a, y, 6, 4); ret(g, '#6a6e80', a + 1, y + 4, 4, 1); ret(g, '#d8dce6', a, y, 6, 1); ret(g, '#d8dce6', a, y, 1, 3); } // placas de pé sobre a barra de vida
   u.st.filter(e => e.t !== 'placa').forEach((e, i) => { const px = bx + i * 6, c = e.t === 'buff' ? (e.v > 0 ? '#7ec8ff' : '#b48af0') : COR_EF[e.t], y = PES - (u.tam > 1 ? 92 : 64); ret(g, TINTA, px - 1, y - 1, 6, 6); ret(g, c, px, y, 4, 4); ret(g, TINTA, px + 1, e.t === 'buff' ? (e.v > 0 ? y + 2 : y) : y + 1, 2, 2); });
