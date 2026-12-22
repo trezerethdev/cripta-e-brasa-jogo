@@ -195,11 +195,12 @@ const pontos = s => `<span class="pts">${s.em ? [1, 2, 3, 4].map(p => `<i class=
 const htmlHab = (s, tag = 'div', attrs = '', xp, antes) => { const nv = R.nivelSkill(xp ?? s.xp), k = { ...R.S[s.id], nv, forca: s.forca }; return `<${tag} class="hab ${attrs.includes('true') ? 'on' : ''}" ${attrs}>${img(icone(k.icone))}<div><div class="linha"><b>${k.nome} ${antes != null && R.nivelSkill(antes) < nv ? `${R.nivelSkill(antes)} → ` : ''}${nv}</b>${pontos(k)}</div><span>${R.descreve(k)}</span>${xp != null ? barraXp(xp, antes) : ''}</div></${tag}>`; };
 
 const htmlTraco = c => `<p class="traco">${img(icone(tracoDe(c).icone))}<b>${tracoDe(c).nome}</b> ${tracoDe(c).txt}</p>`;
+const htmlFrase = c => (c.unico ? `<p class="frase">“${HISTORIA.FRASES[c.unico]}”</p>` : '');
 function janelaHerois() {
   aberta = janelaHerois; const c = carta(sel) || carta(E.time.find(Boolean)) || E.cartas[0]; sel = c.id;
   const a = R.atributos(c, B), p = E.time.indexOf(c.id), reliquias = R.RELIQUIAS.filter(k => E[k]);
   janela(`<div class="cx cheia"><div class="cab"><h2>Heróis</h2><span ${reliquias.length > 2 ? 'hidden' : ''}>${E.cartas.length}${reliquias.length > 1 ? `/${R.ROSTER_MAX}` : ` de ${R.ROSTER_MAX} cartas`}</span>${reliquias.length ? `<button class="reliq" data-a="reliquias" aria-label="Trocar relíquias">${reliquias.map(k => img(icone(RELIQ[k][0]), RELIQ[k][1]) + E[k]).join('')}</button>` : ''}${recursos()}<button data-a="fecha">Fechar</button></div><div class="lado"><div class="rola grade">${ordenadas().map(q => htmlCarta(q, q.id === c.id ? 'sel' : '')).join('')}</div>
-    <div class="rola" style="display:flex;flex-direction:column;gap:.35rem"><div class="linha"><h3>${c.nome}, ${R.CLASSES[c.classe].nome}${c.rar ? ` <em class="rar${c.rar}">${R.RARIDADES[c.rar].nome}</em>` : ''}</h3><span>Nv ${c.nivel}${c.nivel < R.NIVEL_MAX ? ` (${c.xp}/${R.xpNivel(c.nivel)})` : ''}</span></div>
+    <div class="rola" style="display:flex;flex-direction:column;gap:.35rem"><div class="linha"><h3>${c.nome}, ${R.CLASSES[c.classe].nome}${c.rar ? ` <em class="rar${c.rar}">${R.RARIDADES[c.rar].nome}</em>` : ''}</h3><span>Nv ${c.nivel}${c.nivel < R.NIVEL_MAX ? ` (${c.xp}/${R.xpNivel(c.nivel)})` : ''}</span></div>${htmlFrase(c)}
     ${p >= 0 ? `<button data-a="tira" ${E.time.length > 1 ? '' : 'disabled'}>Tirar do time</button>` : E.time.length < 4 ? '<button class="forte" data-a="poe">Colocar no time</button>' : `<div class="postos">Trocar com ${E.time.map(id => `<button data-a="poe" data-v="${id}" aria-label="${carta(id).nome}">${img(retrato(vis(carta(id))))}</button>`).reverse().join('')}</div>`}
     ${c.fora ? `<p>${c.motivo}: volta em ${c.fora} ${c.fora > 1 ? 'descidas' : 'descida'} ou ${c.fora * R.MIN_DESCANSO} min</p><button data-a="cura" ${E.ouro < precoCura(c) ? 'disabled' : ''}>Tratar agora ${preco(precoCura(c))}</button>` : c.descansado ? `<p>Descansado: +${descanso()}% de vida e dano</p>` : ''}${htmlTraco(c)}
     <div class="attrs">${Object.entries(R.ATRIBUTOS).map(([k, n]) => `<div>${n}${k === 'ameaca' ? ' (atrai golpes)' : ''}<b>${k === 'dano' ? Math.round(a[k]) : a[k]}${['defesa', 'critico', 'esquiva', 'resist', 'precisao'].includes(k) ? '%' : ''}</b></div>`).join('')}</div>${E.brasas && R.temperas(c) < R.TEMPERA_MAX ? `<button data-a="tempera">${img(icone('brasa'))}Temperar atributo (${R.temperas(c)} de ${R.TEMPERA_MAX})</button>` : R.temperas(c) ? `<p>${img(icone('brasa'))} Têmpera: ${R.temperas(c)} de ${R.TEMPERA_MAX}</p>` : ''}${c.skills.map(s => htmlHab({ ...s, forca: R.forcaCura(c, B) }, 'div', '', s.xp) + (E.perolas && R.nivelSkill(s.xp) < R.XP_SKILL.length ? `<button data-a="perola" data-v="${s.id}">${img(icone('perola'))}Usar pérola: +${R.XP_PEROLA} de XP</button>` : '') + (E.estrelas && R.trocasDe(c, s.id).length ? `<button data-a="troca" data-v="${s.id}">${img(icone('estrela'))}Trocar por outra habilidade</button>` : '')).join('')}</div></div></div>`);
@@ -255,8 +256,8 @@ function janelaFusao() {
   const lado = (c, txt) => `<div class="par">${c ? img(retrato(vis(c)), c.nome) : '<i>?</i>'}<small>${c ? `Nv ${b && c === a && b.nivel > a.nivel ? risco2(a.nivel, b.nivel) : c.nivel}` : ''} ${txt}</small></div>`;
   const elos = [0, 1, 2].map(i => { const x = la[i], y = lb[i], eq = x && y && x.id === y.id, ic = k => (k ? img(icone(R.S[k.id].icone), R.S[k.id].nome) : '<i></i>'); return `<div class="elo ${eq ? 'eq' : ''}">${ic(x)}<b>${eq ? `+${R.XP_FUSAO + (B.mestre || 0) + y.xp} XP` : ''}</b>${ic(y)}</div>`; }).join('');
   janela(`<div class="cx cheia"><div class="cab"><h2>Fusão</h2>${op.length ? `<button class="forte" data-a="fundir" ${picks.length === 3 ? '' : 'disabled'}>Fundir</button>` : ''}<button data-a="fecha">Fechar</button></div><div class="lado"><div class="rola grade">${ordenadas().map(q => htmlCarta(q, q.id === sel || q.id === sel2 ? 'sel' : a && (q.classe !== a.classe || q.unico && a.unico && q.unico !== a.unico) ? 'nao' : '', 'funde1', a && !b && q !== a && q.classe === a.classe ? R.iguais(a, q) : null)).join('')}</div>
-    <div class="rola" style="display:flex;flex-direction:column;gap:.35rem"><div class="fusao">${lado(a, 'Fica')}<div>${elos}</div>${lado(b, 'Gasta')}</div>
-    ${op.length ? `${a.traco !== b.traco ? `<div class="ops duas">${[a, b].map(c => `<button data-a="tracoFica" data-v="${c.traco}" class="${tracoFica === c.traco ? 'on' : 'sai'}" aria-pressed="${tracoFica === c.traco}" aria-label="Ficar com o traço ${tracoDe(c).nome}: ${tracoDe(c).txt}">${chip(tracoDe(c).icone, tracoDe(c).etq)}</button>`).join('')}</div>` : htmlTraco(a)}<div class="linha"><b>Habilidades ${picks.length}/3</b>${mais ? `<span class="ch">Das que saem: +${mais} XP em cada</span>` : ''}</div>${op.map(o => htmlHab(o, 'button', `data-a="pick" data-v="${o.id}" aria-pressed="${picks.includes(o.id)}"`, o.xp + (picks.includes(o.id) ? mais : 0), o.igual ? orig(o.id) : o.xp)).join('')}` : `<p>${a ? `Agora a carta que será gasta: outra de ${R.CLASSES[a.classe].nome}` : 'Escolha a carta que fica'}</p>${a ? htmlTraco(a) + a.skills.map(k => htmlHab(k, 'div', '', k.xp)).join('') : ''}`}</div></div></div>`);
+    <div class="rola" style="display:flex;flex-direction:column;gap:.35rem"><div class="fusao">${lado(a, 'Fica')}<div>${elos}</div>${lado(b, 'Volta para casa')}</div>
+    ${op.length ? `${a.traco !== b.traco ? `<div class="ops duas">${[a, b].map(c => `<button data-a="tracoFica" data-v="${c.traco}" class="${tracoFica === c.traco ? 'on' : 'sai'}" aria-pressed="${tracoFica === c.traco}" aria-label="Ficar com o traço ${tracoDe(c).nome}: ${tracoDe(c).txt}">${chip(tracoDe(c).icone, tracoDe(c).etq)}</button>`).join('')}</div>` : htmlTraco(a)}<div class="linha"><b>Habilidades ${picks.length}/3</b>${mais ? `<span class="ch">Das que saem: +${mais} XP em cada</span>` : ''}</div>${op.map(o => htmlHab(o, 'button', `data-a="pick" data-v="${o.id}" aria-pressed="${picks.includes(o.id)}"`, o.xp + (picks.includes(o.id) ? mais : 0), o.igual ? orig(o.id) : o.xp)).join('')}` : `<p>${a ? `Agora quem passa a chama e volta para casa: outra carta de ${R.CLASSES[a.classe].nome}` : 'Escolha a carta que fica'}</p>${a ? htmlTraco(a) + a.skills.map(k => htmlHab(k, 'div', '', k.xp)).join('') : ''}`}</div></div></div>`);
 }
 const pacote = () => R.precoBooster(E, B.desconto);
 const botaoBooster = txt => { const cheio = E.cartas.length + R.BOOSTER > R.ROSTER_MAX; return `<button class="forte" data-a="booster" ${E.ouro < pacote() || cheio ? 'disabled' : ''}>${cheio ? 'Sem espaço: funda cartas' : `${txt} ${preco(pacote())}`}</button>`; };
@@ -271,7 +272,7 @@ let pacoteAberto = null; // { l: cartas, v: quais já foram viradas }. As cartas
 function janelaBooster() {
   const { l, v } = pacoteAberto, todas = v.every(Boolean);
   janela(`<div class="cx cheia"><div class="cab"><h2>${todas ? 'Novos heróis' : 'Toque para virar'}</h2>${todas ? recursos() : ''}${todas ? `${botaoBooster('Abrir outro')}<button data-a="taverna">Guardar</button>` : '<button data-a="vira" data-v="t">Virar todas</button>'}</div>
-    <div class="oferta abre">${l.map((c, i) => v[i] ? `<div class="rar${c.rar} ${v[i] === 2 ? 'nova' : ''}" style="--k:${R.CLASSES[c.classe].cor}"><div class="t">${img(retrato(vis(c)))}<div><em>${R.RARIDADES[c.rar].nome}</em><h3>${c.nome}</h3>${c.unico ? R.UNICOS[c.unico].titulo : R.CLASSES[c.classe].nome}<br>Nível ${c.nivel}</div></div><div class="rola" style="flex:1">${htmlTraco(c)}${c.skills.map(s => htmlHab(s)).join('')}</div></div>` : `<button class="verso" data-a="vira" data-v="${i}" aria-label="Virar a carta ${i + 1}"><img src="${arteBooster(1)}" alt=""></button>`).join('')}</div></div>`);
+    <div class="oferta abre">${l.map((c, i) => v[i] ? `<div class="rar${c.rar} ${v[i] === 2 ? 'nova' : ''}" style="--k:${R.CLASSES[c.classe].cor}"><div class="t">${img(retrato(vis(c)))}<div><em>${R.RARIDADES[c.rar].nome}</em><h3>${c.nome}</h3>${c.unico ? R.UNICOS[c.unico].titulo : R.CLASSES[c.classe].nome}<br>Nível ${c.nivel}</div></div><div class="rola" style="flex:1">${htmlFrase(c)}${htmlTraco(c)}${c.skills.map(s => htmlHab(s)).join('')}</div></div>` : `<button class="verso" data-a="vira" data-v="${i}" aria-label="Virar a carta ${i + 1}"><img src="${arteBooster(1)}" alt=""></button>`).join('')}</div></div>`);
 }
 const LADO = { ofensivo: [-1, -1], defensivo: [-1, 1], estrategico: [1, -1], loot: [1, 1] };
 // posição do nó em % da árvore: tronco perto do centro, dois caminhos indo para a borda
@@ -357,7 +358,7 @@ function janelaRetoma() {
   janela(`<div class="cx" style="width:22rem"><h2 style="margin:0;font:400 1.7rem/1 'Jacquard 24',serif">O grupo espera você</h2><p>${m.nome}, ${R.fasesDe(d.onde).length > 1 && R.fasesDe(d.onde)[d.fase]?.nome || `profundidade ${d.prof}`}</p><div class="chs"><span class="ch">Sala ${d.i + 1}/${d.passos?.length || 7}</span>${preco(d.ouro, d.ferro)}</div><div class="centro"><button data-a="largaDescida">Voltar com metade</button><button class="forte" data-a="retoma">Continuar a descida</button></div></div>`);
 }
 async function abreCena(onde) {
-  Som.musica(onde); Som.prepara([...timeApto().map(c => c.classe), R.MASMORRAS[onde].passos.at(-1).grupo[0]]); /* vozes baixadas antes da primeira fala */ Som.toca('sino'); modo = 'cripta'; $('#tocando').classList.remove('vai'); aberta = null; $('#janela').hidden = true; $('#unidades').innerHTML = ''; $('#base').innerHTML = '';
+  Som.musica(onde); Som.prepara([...timeApto().map(c => c.classe), R.MASMORRAS[onde].passos.at(-1).grupo[0]]); /* vozes baixadas antes da primeira fala */ sino(); modo = 'cripta'; $('#tocando').classList.remove('vai'); aberta = null; $('#janela').hidden = true; $('#unidades').innerHTML = ''; $('#base').innerHTML = '';
   salas = montadas[onde];
   if (!salas) { $('#carregando').classList.remove('some'); await new Promise(r => setTimeout(r, 560)); salas = montadas[onde] = montaSalas(onde); $('#carregando').classList.add('some'); }
 }
@@ -393,8 +394,26 @@ async function pegaItem(p) {
   mudaChama(-K); achou(p); await espera(900); return true;
 }
 function achou(p) { p.pego = true; exp.prop = null; Som.toca('luz'); numero(W * .68, 70, `+1 ${R.fasesDe(exp.onde)[exp.fase].item.toLowerCase()}`, '#ffd35a'); topoCripta(); }
+// ---------- cenas da história ----------
+let hist = null;
+const sino = () => Som.toca(R.fundo(E, 'cripta') > 1 ? 'sino' : 'trevas'); // sem badalo o sino não toca
+const tituloVitoria = () => (exp.onde === 'cripta' && !exp.premios.badalos && exp.prof < R.fundo(E, 'cripta') ? 'O Coveiro recua' : exp.m.vitoria);
+// conta em ordem as cenas ainda não vistas; rever mostra de novo sem marcar
+async function conta(ks, rever) {
+  ks = ks.filter(k => rever || !E.visu.hist?.[k]); if (!ks.length) return;
+  const l = ks.flatMap(k => { const { onde: o, q } = HISTORIA.CENAS[k]; if (o) montadas[o] ||= montaSalas(o); return q.map(x => ({ q: x, salas: montadas[o] })); });
+  const cs = exp?.cs || timeApto();
+  await new Promise(ok => { hist = { l, i: -1, t0: 0, ok, time: (cs.length ? cs : E.cartas.slice(0, 4)).map(vis) }; palco.classList.add('contando'); $('#cena').hidden = false; passaCena(); });
+  if (!rever) { E.visu.hist = { ...E.visu.hist }; for (const k of ks) E.visu.hist[k] = 1; salva(); }
+}
+function passaCena() {
+  const q = hist.l[++hist.i]; hist.t0 = T; if (!q) return fechaCena();
+  const e = $('#cena span'); e.textContent = q.q[0]; e.classList.remove('entra'); void e.offsetWidth; e.classList.add('entra'); if (q.q[2]) Som.toca(q.q[2]);
+}
+function fechaCena() { const { ok } = hist; hist = null; $('#cena').hidden = true; palco.classList.remove('contando'); ok(); }
 // chefe vencido: voltar com tudo ou arriscar o saque num andar mais fundo. O que o chefe deu já fica guardado.
 async function desceMais() {
+  await conta(HISTORIA.depois(exp.onde, exp.fase, exp.prof, ehChefe()));
   if (!ehChefe()) return false;
   const K = R.CHAMA, mais = Math.round((exp.andar + 1) * K.andarSaque * 100), risco = R.perigo(exp.cs, B, onde, exp.prof + 1, Math.min(1, vidaTime() / 100 + K.andarCura));
   $('#topo').innerHTML = '';
@@ -402,7 +421,7 @@ async function desceMais() {
   if (v !== 'desce') return false;
   premiaFase(); exp.prof++; prof = exp.prof; exp.andar++; exp.i = 0; exp.cam = 0; exp.passos = R.sorteiaDescida(onde, exp.fase);
   for (const c of exp.cs) { const m = R.atributos(c, B).vida; exp.vida[c.id] = Math.min(m, exp.vida[c.id] + Math.round(m * K.andarCura)); }
-  exp.chama = Math.min(K.max, exp.chama + K.andarChama); Som.toca('sino'); faixa_(exp.m.nome, `Profundidade ${exp.prof}`);
+  exp.chama = Math.min(K.max, exp.chama + K.andarChama); sino(); faixa_(exp.m.nome, `Profundidade ${exp.prof}`);
   return true;
 }
 function caminha(ate) {
@@ -465,7 +484,7 @@ async function combate(p) {
   us.forEach((u, i) => { u.x = xAnda(exp.cs[i]); u.vv = u.vida; u.pose = null; }); luta.i.forEach((u, i) => { u.x = W + 40 + i * 34; u.vv = u.vida; });
   topoCripta(); painel(null);
   Som.musica(p.t === 'chefe' ? 'chefe' : 'luta');
-  if (p.t === 'chefe') { Som.toca('sino'); faixa_(...exp.m.chefe); if (autoVolta) aviso('O Auto parou no chefe. Ligue de novo se quiser'); await espera(1500); const c = luta.i.find(x => FALAS[x.tipo]?.luta); if (c) { diz(c, 'luta'); await espera(3200); } } else if (p.t === 'elite') { Som.toca('sino'); faixa_(luta.i.find(x => x.elite).nome, 'Elite'); await espera(1500); if (talvez(.6)) diz(um(us), 'luta'); } else { faixa_(p.t === 'item' ? 'Tem gente guardando' : 'Uma emboscada'); Som.toca('emboscada'); await espera(1000); if (talvez(.6)) diz(um(us), 'luta'); }
+  if (p.t === 'chefe') { sino(); faixa_(...exp.m.chefe); if (autoVolta) aviso('O Auto parou no chefe. Ligue de novo se quiser'); await espera(1500); const c = luta.i.find(x => FALAS[x.tipo]?.luta); if (c) { diz(c, 'luta'); await espera(3200); } } else if (p.t === 'elite') { sino(); faixa_(luta.i.find(x => x.elite).nome, 'Elite'); await espera(1500); if (talvez(.6)) diz(um(us), 'luta'); } else { faixa_(p.t === 'item' ? 'Tem gente guardando' : 'Uma emboscada'); Som.toca('emboscada'); await espera(1000); if (talvez(.6)) diz(um(us), 'luta'); }
   if (!E.visu.luta) { E.visu.luta = 1; salva(); if (!comTutorial()) aviso('Toque numa habilidade e depois no alvo marcado'); }
   const res = await luta_();
   luta.atual = null; $('#unidades').innerHTML = ''; $('#base').innerHTML = '';
@@ -474,7 +493,7 @@ async function combate(p) {
   const f = R.forca(exp.prof), sq = fatorSaque(), chefe = p.t === 'chefe', k = R.SAQUE[p.t] || R.SAQUE.luta, o = Math.round(k.ouro * sq), fe = Math.round(k.ferro * sq);
   exp.ouro += o; exp.ferro += fe; exp.xp += Math.round(k.xp * f * exp.m.saque);
   marca('luta');
-  Som.musica(exp.onde); Som.toca('vitoria'); faixa_(chefe ? exp.m.vitoria : 'Caminho livre', `+${o} ouro, +${fe} ferro`); await espera(1700);
+  Som.musica(exp.onde); Som.toca('vitoria'); faixa_(chefe ? tituloVitoria() : 'Caminho livre', `+${o} ouro, +${fe} ferro`); await espera(1700);
   luta = null; cena.us = []; topoCripta(); return true;
 }
 // turnos até um lado cair. Na arena, exp.escolhas guarda o que o jogador fez, para o servidor refazer a luta
@@ -580,7 +599,7 @@ function diz(quem, tipo, x = quem.x) {
 // depois do golpe, no máximo uma pessoa comenta; queda e chefe caindo passam na frente
 function comenta(u, ev) {
   const vivos = luta.h.filter(x => x.vida > 0), caiu = ev.filter(e => e.t === 'cai').map(e => e.u), chefe = caiu.find(x => FALAS[x.tipo]?.cai), amigo = caiu.find(x => x.lado === 'h');
-  if (chefe) return diz(chefe, 'cai');
+  if (chefe && !(chefe.tipo === 'rei' && E.visu.hist?.fim)) return diz(chefe, 'cai'); // depois do final, quem luta é só a armadura
   if (amigo && vivos.length) return diz(um(vivos), 'queda');
   if (T - ultFala < 4) return;
   const ferido = ev.find(e => e.t === 'dano' && e.u.lado === 'h' && e.u.vida > 0 && e.u.vida < e.u.max * .35 && !e.u.gemeu)?.u, curado = ev.find(e => e.t === 'cura' && e.v > 0 && e.u !== u && e.u.lado === 'h')?.u;
@@ -757,7 +776,7 @@ function fimExpedicao(res) {
   if (venceu) premiaFase();
   const P = exp.premios, novas = P.cartas.map(carta).filter(Boolean);
   salva();
-  janela(`<div class="cx fim" style="width:27rem"><div class="cab"><h2>${{ vitoria: deFase ? F[exp.fase].nome : exp.m.vitoria, derrota: exp.m.derrota, recuo: 'Retirada' }[res]}</h2><span>${venceu ? preco(ouro, ferro) : preco(risco2(Math.round(exp.ouro), ouro), exp.ferro ? risco2(Math.round(exp.ferro), ferro) : 0)}</span>${venceu && deFase ? `<button data-a="volta">Caravana</button><button class="forte" data-a="proxima">Próxima fase</button>` : '<button class="forte" data-a="volta">Voltar à caravana</button>'}</div>
+  janela(`<div class="cx fim" style="width:27rem"><div class="cab"><h2>${{ vitoria: deFase ? F[exp.fase].nome : tituloVitoria(), derrota: exp.m.derrota, recuo: 'Retirada' }[res]}</h2><span>${venceu ? preco(ouro, ferro) : preco(risco2(Math.round(exp.ouro), ouro), exp.ferro ? risco2(Math.round(exp.ferro), ferro) : 0)}</span>${venceu && deFase ? `<button data-a="volta">Caravana</button><button class="forte" data-a="proxima">Próxima fase</button>` : '<button class="forte" data-a="volta">Voltar à caravana</button>'}</div>
     ${venceu ? '' : `<p>Ninguém morreu.${facil && res === 'derrota' ? ' Aqui ninguém se fere: melhore o time e volte.' : exp.noAuto ? ' O Auto jogou a última luta: jogar você mesmo rende mais.' : ''}</p>`}<div class="chs">${venceu && deFase ? '<span class="ch forte">Fase vencida</span>' : ''}${premioFase({ ouro: P.ouro, ferro: P.ferro })}${P.fase ? `<span class="ch forte">Fase ${P.fase + 1} aberta: ${F[P.fase].nome}</span>` : ''}${[['badalos', 'badalo', 'Badalo'], ...R.RELIQUIAS.map(k => [k, ...RELIQ[k]])].filter(([k]) => P[k]).map(([k, ic, n]) => chip(ic, `+${P[k]} ${n}`, 'forte')).join('')}${P.abriu ? `<span class="ch forte">Profundidade ${P.abriu} aberta</span>` : ''}${P.fechadas.filter(id => R.aberta(E, id)).map(id => `<span class="ch forte">Novo no mapa: ${R.MASMORRAS[id].nome}</span>`).join('')}</div>
     <div class="time">${cs.map((c, i) => `<div>${img(retrato(vis(c)))}${c.nome}<br>Nível ${c.nivel}<em class="${c.fora ? '' : 'ok'}">${c.fora ? `${c.motivo} (${c.fora})` : subiu[i] ? 'Subiu de nível' : `+${exp.xp} XP`}</em></div>`).reverse().join('')}${novas.length > 2 ? '' : novas.map(premio => `<div style="background:var(--painel2)">${img(retrato(premio.classe))}${premio.nome}<em class="ok">Nova carta de ${R.CLASSES[premio.classe].nome}</em></div>`).join('')}</div>${novas.length > 2 ? `<p>Novas cartas: ${novas.map(c => `<b>${c.nome}</b> (${R.CLASSES[c.classe].nome})`).join(', ')}</p>` : ''}
     ${exp.xp && reserva.length ? `<div class="chs"><span class="ch">Reserva: ${[...new Set(xpRes)].sort((a, b) => a - b).map(v => `+${v}`).join(' ou ')} XP</span>${subiuRes ? `<span class="ch forte">${subiuRes} subi${subiuRes > 1 ? 'ram' : 'u'} de nível</span>` : ''}</div>` : ''}</div>`);
@@ -826,7 +845,7 @@ async function lutaArena(r) {
   await abreCena(id);
   luta = R.batalhaArena(partida ? R.timeValido(cs) : cs, r.cs, partida?.semente); exp.chama = luta.chama; cena = { us: [...luta.h, ...luta.i], fx: [], treme: 0 };
   luta.h.forEach((u, i) => { u.x = -20 - i * 34; }); luta.i.forEach((u, i) => { u.x = W + 40 + i * 34; }); for (const u of cena.us) { u.vv = u.vida; u.pose = null; }
-  topoCripta(); painel(null); Som.musica('luta'); Som.toca('sino'); faixa_('Arena', `Contra ${r.nome}`);
+  topoCripta(); painel(null); Som.musica('luta'); sino(); faixa_('Arena', `Contra ${r.nome}`);
   try { await espera(1300); ok = await luta_() === 'vitoria'; } catch (e) { if (e !== ABORTA) throw e; }
   luta.atual = null; vez = null; $('#unidades').innerHTML = ''; $('#base').innerHTML = ''; $('#topo').innerHTML = '';
   let mudou, enviado = true;
@@ -882,7 +901,7 @@ const ACOES = {
     const custo = pacote(); if (E.ouro < custo) return;
     const l = R.abreBooster(E); if (!l) return;
     gasta(custo); for (const c of l) if (E.time.length < 4) E.time.push(c.id); arrumaTime(); marca('recruta'); salva();
-    pacoteAberto = { l, v: l.map(() => 0) }; Som.toca('sino'); janelaBooster();
+    pacoteAberto = { l, v: l.map(() => 0) }; sino(); janelaBooster();
   },
   vira(v) {
     const p = pacoteAberto, quais = v === 't' ? p.l.map((_, i) => i).filter(i => !p.v[i]) : [+v];
@@ -958,7 +977,8 @@ const ACOES = {
     $('#base .desc').innerHTML = `<b>${u.nome} ${u.vida}/${u.max}</b><span>Defesa ${R.attr(u, 'defesa')}, Esquiva ${R.attr(u, 'esquiva')}, Resistência ${R.attr(u, 'resist')}${st ? `. ${st}` : ''}</span>`;
   },
   volta() { exp = null; fase = null; grupo.i = 0; [grupo.x, grupo.y] = ROTA[0]; telaEstrada(); },
-  comeca() { $('#janela').hidden = true; telaEstrada(); },
+  cenaMais() { if (hist && T - hist.t0 > .35) passaCena(); },
+  cenaPula() { if (hist) fechaCena(); },
   retoma() { onde = E.desc.onde; expedicao(E.desc); },
   largaDescida() { exp = abreDescida(E.desc); fimExpedicao('recuo'); },
   ajuda() { E.visu.tut = 0; salva(); },
@@ -978,7 +998,8 @@ function quadro(ms) {
   const dt = Math.min(.05, (ms - ult) / 1000); ult = ms; T += dt; dtq = dt; seg += dt;
   if (seg > 1) { seg = 0; if (!document.hidden) { const s = R.passaTempo(E, Date.now()); atualizaRecursos(); salva(); if (s.cartas.length && modo === 'estrada') aviso(`Carta nova nos Vilarejos: ${s.cartas[0].nome}`); } }
   tickGuia(); palco.classList.toggle('golpe', !!cena?.perto && !cena.perto.fim);
-  if (modo === 'estrada') { tickEstrada(dt); cenaEstrada(); }
+  if (hist) { const q = hist.l[hist.i]; HISTORIA.desenha({ g, W, T, s: T - hist.t0, time: hist.time, salas: q.salas }, q.q); }
+  else if (modo === 'estrada') { tickEstrada(dt); cenaEstrada(); }
   else if (modo === 'mapa') { tickMapa(dt); const c = timeApto()[0]; ret(g, '#142450', 0, 0, W, ALT); desenhaMapa(g, W, T, c && { x: Math.round(grupo.x), y: Math.round(grupo.y), img: SPR[vis(c)][grupo.indo != null ? 'anda' + (Math.floor(T * 8) % 4) : 'idle0'] }); }
   else if (exp && salas) cenaCripta();
 }
@@ -992,7 +1013,8 @@ Som.aoTocar = (nome, banda) => { const d = $('#tocando'); d.innerHTML = `<i></i>
 addEventListener('resize', ajusta);
 setTimeout(async () => { // deixa a tela de carga aparecer antes do trabalho pesado
   montaSprites(); try { await carregaArte(); } catch { /* fica o desenho por código */ } montaCenarios(); Som.liga(E.som); ajusta(); telaEstrada(); volta_(); if (salvoDaCopia) setTimeout(() => aviso('O save estava estragado. Voltamos para a última cópia boa'), 900); requestAnimationFrame(quadro); $('#carregando').classList.add('some');
-  if (!E.visu.intro) { E.visu.intro = 1; E.visu.tut = 0; salva(); janela(`<div class="cx" style="width:23rem"><h2 style="margin:0;font:400 2rem/1 'Jacquard 24',serif">Cripta e Brasa</h2><p>Os sinos da cripta pararam de tocar, e os mortos começaram a acordar. Leve sua caravana até lá.</p><p>Aqui ninguém morre de vez: quem cai volta ferido e descansa.</p><button class="forte" data-a="comeca">Partir</button></div>`); }
+  if (!E.visu.intro) { E.visu.intro = 1; E.visu.tut = 0; salva(); }
+  const ver = location.hash.slice(6); HISTORIA.CENAS[ver] ? conta([ver], true) : conta(['abertura']); // #cena=fim mostra uma cena sem jogar até ela
 }, 60);
 ajusta();
 }

@@ -312,7 +312,7 @@ const TEMAS = {
       g.globalAlpha = .55; faixa(g, W, NEVOA, cam * .5 + t * 5, 52); g.globalAlpha = 1;
       if (chefe) { // lua na abertura do teto
         const x = chefe.x - cam; poeLuz(g, '#7fa8cc', 90, x + 250, 24);
-        for (const [c, a, b, w, h] of [['#dfeaf0', 240, 8, 20, 20], ['#dfeaf0', 237, 12, 26, 12], ['#dfeaf0', 244, 5, 12, 26], ['#a9c0d0', 243, 14, 5, 4], ['#a9c0d0', 252, 20, 6, 3], ['#a9c0d0', 254, 10, 3, 2]]) ret(g, c, x + a, b, w, h);
+        g.drawImage(luaRachada('#dfeaf0', '#a9c0d0'), x + 236, 4);
       }
       return [];
     },
@@ -416,6 +416,20 @@ function vinheta(g, W) { // escurece as bordas, pontilhado
   g.drawImage(VINH, 0, 0);
 }
 
+// a lua rachou na noite em que o céu parou: falta um pedaço no alto. caco: devolve só o pedaço
+const _lua = {};
+function luaRachada(cor, mancha, caco) {
+  const k = cor + !!caco; if (_lua[k]) return _lua[k];
+  const c = novoCanvas(28, 28), g = c.getContext('2d'), DENTE = [0, 3, 1, 4, 1, 3, 0];
+  for (let y = -13; y <= 13; y++) for (let x = -13; x <= 13; x++) {
+    if (x * x + y * y > 13.4 ** 2 || (x - y > 9 + DENTE[(x + y + 28 >> 2) % 7]) !== !!caco) continue;
+    const m = [[-7, -4, 5, 3], [2, 3, 6, 4], [-3, 7, 4, 2], [-10, 2, 3, 2]].some(([a, b, w, h]) => x >= a && x < a + w && y >= b && y < b + h);
+    ret(g, m ? mancha : cor, x + 14, y + 14, 1, 1);
+  }
+  if (!caco) for (const [x, y] of [[4, -4], [3, -3], [3, -2], [2, -1], [1, 0], [1, 1], [0, 2], [-1, 3], [-1, 4], [0, 5]]) ret(g, '#5a5470', x + 14, y + 14, 1, 1);
+  return _lua[k] = c;
+}
+
 // ---------- estrada (tela principal) ----------
 const ESTR = {};
 function montaEstrada() {
@@ -476,11 +490,9 @@ function montaEstrada() {
     t.contorno(); return t.canvas();
   });
 }
-function desenhaEstrada(g, W, cam, t, atores) {
+function desenhaEstrada(g, W, cam, t, atores, semLua) {
   faixa(g, W, ESTR.ceu, cam * .02 + t * 1.2);
-  const lx = Math.round(W * .7); poeLuz(g, '#8a5a78', 56, lx, 34, .7);
-  for (let y = -13; y <= 13; y++) { const l = Math.round(Math.sqrt(13.4 ** 2 - y * y)); ret(g, '#ffe6bd', lx - l, 34 + y, l * 2, 1); }
-  for (const [a, b, c, d] of [[-7, -4, 5, 3], [2, 3, 6, 4], [-3, 7, 4, 2], [5, -6, 3, 2]]) ret(g, '#e8bd94', lx + a, 34 + b, c, d);
+  const lx = Math.round(W * .7); if (!semLua) { poeLuz(g, '#8a5a78', 56, lx, 34, .7); g.drawImage(luaRachada('#ffe6bd', '#e8bd94'), lx - 14, 20); }
   faixa(g, W, ESTR.serra1, cam * .06); faixa(g, W, ESTR.serra2, cam * .14); faixa(g, W, ESTR.mata1, cam * .3);
   g.globalAlpha = .4; faixa(g, W, NEVOA, cam * .4 + t * 6, 62); g.globalAlpha = 1;
   faixa(g, W, ESTR.mata2, cam * .55); faixa(g, W, ESTR.chao, cam);

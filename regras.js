@@ -31,7 +31,7 @@ const R = (() => {
     sombras: { nome: 'Passo das Sombras', icone: 'bota', fx: 'corte', em: '1234', alvo: 'inimigo', mult: 1.15, crit: 10 },
     fumaca: { nome: 'Bomba de Fumaça', icone: 'fumaca', fx: 'fumaca', alvo: 'grupo', recarga: 3, ef: [{ t: 'buff', stat: 'esquiva', v: 16, n: 3 }] },
     leque: { nome: 'Leque de Lâminas', icone: 'area', fx: 'flecha', em: '123', alvo: 'inimigo', area: 1, mult: .45 },
-    // Curandeira
+    // Clériga
     luz: { nome: 'Luz Suave', icone: 'cura', fx: 'luz', alvo: 'aliado', cura: 7 },
     bencao: { nome: 'Bênção do Lume', icone: 'grito', fx: 'luz', alvo: 'grupo', cura: 4, recarga: 3 },
     clarao: { nome: 'Clarão', icone: 'sol', fx: 'luz', em: '123', alvo: 'inimigo', mult: 1.1, recarga: 1, ef: [{ t: 'atordoa', n: 1, ch: 80 }] },
@@ -77,7 +77,7 @@ const R = (() => {
     e_pa: { nome: 'Pá de Coveiro', fx: 'impacto', de: '12', em: '12', alvo: 'inimigo', mult: 1.1, ef: [{ t: 'buff', stat: 'defesa', v: -10, n: 2, ch: 100 }] },
     e_varre: { nome: 'Terra Revolta', fx: 'impacto', de: '12', em: '123', alvo: 'inimigo', area: 1, mult: .55, recarga: 2 },
     e_marca: { nome: 'Cova Aberta', fx: 'trevas', de: '1234', em: '1234', alvo: 'inimigo', mult: .4, recarga: 2, ef: [{ t: 'marca', n: 2, ch: 110 }] },
-    e_levanta: { nome: 'Levantem!', fx: 'trevas', de: '1234', alvo: 'proprio', invoca: 'esqueleto', recarga: 3 },
+    e_levanta: { nome: 'Barulho da Pá', fx: 'trevas', de: '1234', alvo: 'proprio', invoca: 'esqueleto', recarga: 3 },
     e_ratos: { nome: 'Chamar os Ratos', fx: 'trevas', de: '1234', alvo: 'proprio', invoca: 'rato', recarga: 3 },
     // Pântano
     e_lingua: { nome: 'Língua Pegajosa', fx: 'impacto', de: '1234', em: '234', alvo: 'inimigo', mult: .8, ef: [{ t: 'buff', stat: 'veloc', v: -3, n: 2, ch: 100 }] },
@@ -134,7 +134,7 @@ const R = (() => {
       base: { vida: 31, dano: 9.6, defesa: 5, critico: 10, esquiva: 10, resist: 25, precisao: 97, veloc: 7, ameaca: 15 } },
     arcanista: { nome: 'Arcanista', posto: 5, cor: '#5b7fd6', skills: ['fogo', 'gelo', 'raio', 'maldicao', 'gravidade', 'barreira'],
       base: { vida: 28, dano: 9.5, defesa: 4, critico: 8, esquiva: 8, resist: 25, precisao: 94, veloc: 7, ameaca: 10 } },
-    curandeira: { nome: 'Curandeira', posto: 6, cor: '#d9a441', skills: ['luz', 'bencao', 'clarao', 'purifica', 'julgamento', 'prece'],
+    curandeira: { nome: 'Clériga', posto: 6, cor: '#d9a441', skills: ['luz', 'bencao', 'clarao', 'purifica', 'julgamento', 'prece'],
       base: { vida: 24, dano: 6, defesa: 5, critico: 5, esquiva: 8, resist: 40, precisao: 92, veloc: 5, ameaca: 10 } },
   };
 
@@ -169,8 +169,8 @@ const R = (() => {
 
   const MASMORRAS = {
     cripta: {
-      nome: 'Cripta dos Sinos Mudos', intro: 'O coveiro rouba os badalos dos sinos para que ninguém ouça os mortos acordarem.',
-      chefe: ['Coveiro dos Sinos', 'Ele cava mais rápido do que você enterra'], vitoria: 'Sinos de volta', derrota: 'Derrota na cripta', saque: 1, forca: 55.5,
+      nome: 'Cripta dos Sinos Mudos', intro: 'O Coveiro arrancou os badalos dos sinos. Ninguém sabe por quê.',
+      chefe: ['Coveiro dos Sinos', 'Ele cava mais rápido do que você enterra'], vitoria: 'Um badalo de volta', derrota: 'Derrota na cripta', saque: 1, forca: 55.5,
       // fases antes do chefe. salas: número = luta (0 fácil a 2 difícil, de passos e VARIA). forca: quanto a fase pesa no selo de perigo, medido em simulação
       fases: [
         { nome: 'O Portão', tipo: 'chegar', salas: [0, 'evento', 1, 'fogueira', 1], forca: .68, premio: { cartas: 1 } },
@@ -191,7 +191,7 @@ const R = (() => {
     // abre ao vencer a cripta na profundidade 2; aqui o prêmio é pérola (XP de habilidade), não badalo nem carta
     pantano: {
       nome: 'Pântano da Lua Torta', intro: 'A lua caiu torta sobre o brejo, e a Rainha do Lodo engoliu os pedaços. Tudo aqui tem veneno.', abre: ['cripta', 2],
-      chefe: ['Rainha do Lodo', 'Ela engoliu a lua. Você cabe inteiro'], vitoria: 'Lua no lugar', derrota: 'Derrota no brejo', saque: 1.5, forca: 85, perola: 1,
+      chefe: ['Rainha do Lodo', 'Ela engoliu a lua. Você cabe inteiro'], vitoria: 'Um caco de lua', derrota: 'Derrota no brejo', saque: 1.5, forca: 85, perola: 1,
       passos: [
         { t: 'luta', grupo: ['sapo', 'fatuo', 'fatuo'] },
         { t: 'evento', id: 'canoa' },
@@ -204,8 +204,8 @@ const R = (() => {
     },
     // abre ao vencer o pântano na profundidade 2; o prêmio é fragmento de estrela (troca uma habilidade)
     torre: {
-      nome: 'Torre do Astrônomo', intro: 'Ele parou o céu para terminar o mapa das estrelas. Quando um inimigo preparar um golpe, atordoe ou se proteja.', abre: ['pantano', 3],
-      chefe: ['O Astrônomo', 'Ele já calculou o dia da sua queda'], vitoria: 'O céu volta a girar', derrota: 'Derrota na torre', saque: 2, forca: 119, estrela: 1,
+      nome: 'Torre do Astrônomo', intro: 'Ele parou o céu para que o último dia nunca chegue. Quando um inimigo preparar um golpe, atordoe ou se proteja.', abre: ['pantano', 3],
+      chefe: ['O Astrônomo', 'Ele já calculou o dia da sua queda'], vitoria: 'O céu andou uma hora', derrota: 'Derrota na torre', saque: 2, forca: 119, estrela: 1,
       passos: [
         { t: 'luta', grupo: ['livro', 'livro', 'prisma'] },
         { t: 'evento', id: 'luneta' },
@@ -218,8 +218,8 @@ const R = (() => {
     },
     // abre ao vencer a torre na profundidade 2; o prêmio é brasa real (têmpera: atributo permanente)
     fornalha: {
-      nome: 'Fornalha do Rei', intro: 'O Rei forjou uma armadura que nunca esfria. Gelo e impacto quebram duas placas, e sem placas o inimigo perde a vez.', abre: ['torre', 3],
-      chefe: ['O Rei de Brasa', 'Ajoelhe, ou vire lenha'], vitoria: 'A fornalha se cala', derrota: 'Derrota na fornalha', saque: 2.5, forca: 136, brasa: 1,
+      nome: 'Fornalha do Rei', intro: 'O Rei veste uma armadura que nunca esfria. Gelo e impacto quebram duas placas, e sem placas o inimigo perde a vez.', abre: ['torre', 3],
+      chefe: ['O Rei de Brasa', 'Ajoelhe, ou vire lenha'], vitoria: 'Uma brasa de volta', derrota: 'Derrota na fornalha', saque: 2.5, forca: 136, brasa: 1,
       passos: [
         { t: 'luta', grupo: ['salamandra', 'carvao', 'salamandra'] },
         { t: 'evento', id: 'bigorna' },

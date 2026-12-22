@@ -133,6 +133,14 @@ button.hab{padding:.25rem .4rem .35rem;justify-content:stretch}
 .fila i{flex:none}
 .painel{grid-template-columns:7.8rem auto 1fr}.quem>img{width:2.7rem;height:2.7rem}.sk{width:2.8rem}.sk.mini{width:2.2rem}.desc{line-height:.95;font-size:.85rem}.desc b{font-size:.98rem}
 
+/* cenas da história */
+#cena{position:absolute;inset:0;z-index:7}
+#cena [data-a=cenaMais]{position:absolute;inset:0;background:linear-gradient(transparent 62%,rgba(4,3,10,.92) 80%);border:0;box-shadow:none;transform:none;outline-offset:-.3rem;padding:0 3rem 1rem;align-items:flex-end;justify-content:center}
+#cena span{font-size:1.45rem;line-height:1.1;text-align:center;text-wrap:balance;color:var(--osso);max-width:27rem;min-height:3.2rem;display:grid;place-items:center}#cena .entra{animation:cena .6s}@keyframes cena{0%{opacity:0}}
+#cena [data-a=cenaPula]{position:absolute;top:.6rem;right:max(.8rem,env(safe-area-inset-right));font-size:.95rem}
+.contando :is(#topo,#unidades,#base,#faixa,#flutua,#aviso,#tocando,#janela){visibility:hidden!important}
+.frase{font-style:italic;color:var(--brasa)!important}
+
 /* tutorial */
 #guia{position:absolute;inset:0;z-index:8;pointer-events:none}
 #guia>i{position:absolute;border:.2rem solid var(--brasa);box-shadow:0 0 0 .1rem var(--breu),0 0 1rem var(--brasa);animation:guia 1s infinite}@keyframes guia{50%{opacity:.45}}
