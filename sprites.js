@@ -492,7 +492,7 @@ async function carregaArte() {
   }));
 }
 // Mesma classe, outra pessoa: o nome decide o visual, sem mudar força nem habilidade
-const VISUAIS = { ladina: { ladina2: ['Mirra', 'Zilda', 'Salina'] }, arcanista: { arcanista2: ['Belmiro', 'Anselmo', 'Lázaro'] }, curandeira: { curandeira2: ['Celeste', 'Lúcia', 'Irma Dalva'] } };
+const VISUAIS = { ladina: { ladina2: ['Mirra', 'Zilda', 'Salina'] }, arcanista: { arcanista2: ['Belmiro', 'Anselmo', 'Lázaro'] }, curandeira: { curandeira2: ['Celeste', 'Lúcia', 'Irma Dalva'] }, cacador: { cacador2: ['Baltazar', 'Simão', 'Caetano'] }, alquimista: { alquimista2: ['Petra', 'Quitéria', 'Jade'] } };
 // Quem conjura ergue o cajado e concentra antes da magia sair; os outros só preparam o golpe
 const passoPreparo = (tipo, visual) => PREPARO[visual] ? tipo === 'arcanista' || tipo === 'curandeira' ? 210 : 130 : 0;
 function visualDe(tipo, nome) { for (const v in VISUAIS[tipo]) if (VISUAIS[tipo][v].includes(nome)) return v; return tipo; }
