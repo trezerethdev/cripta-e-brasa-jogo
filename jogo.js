@@ -44,6 +44,7 @@ if (!Object.keys(R.ROTAS).includes(E.rota)) E.rota = 'ouro';
 if (!Number.isInteger(E.fogo) || E.fogo < 0) E.fogo = 0;
 for (const k of ['treino', 'busca']) if (!Number.isFinite(E[k])) E[k] = 0;
 if (!E.marcos || typeof E.marcos !== 'object') E.marcos = {};
+if (!E.fases || typeof E.fases !== 'object') E.fases = {};
 if (!E.arena || !Number.isFinite(E.arena.pts) || !Number.isFinite(E.arena.max)) E.arena = { pts: 0, max: 0 };
 if (!Array.isArray(E.denuncias) || !E.denuncias.every(ehCodigo)) E.denuncias = []; // nomes que este jogador denunciou e não vê mais
 if (!E.perfil || nameProblem(E.perfil.nome)) E.perfil = { nome: '', avatar: 'guerreiro' };
@@ -153,21 +154,26 @@ function tickMapa(dt) {
 }
 function vaiPara(id) {
   const l = LOCAIS.find(q => q.id === id);
-  if (trancado(l)) { Som.toca('nega'); aviso(l.fechado ? `${l.nome}: ainda fechado nesta versão` : `${l.nome}: vença a profundidade ${R.MASMORRAS[id].abre[1] - 1} em ${R.MASMORRAS[R.MASMORRAS[id].abre[0]].nome} para abrir`); return; }
-  if (id !== 'caravana' && id !== onde) { onde = id; prof = R.fundo(E, id); }
+  if (trancado(l)) { Som.toca('nega'); aviso(l.fechado ? `${l.nome}: ainda fechado nesta versão` : `${l.nome}: ${R.MASMORRAS[id].abre[1] > 2 ? `vença a profundidade ${R.MASMORRAS[id].abre[1] - 1}` : 'vença o chefe'} em ${R.MASMORRAS[R.MASMORRAS[id].abre[0]].nome} para abrir`); return; }
+  if (id !== 'caravana' && id !== onde) { onde = id; prof = R.fundo(E, id); fase = null; }
   grupo.indo = ROTA.findIndex(p => p[0] === l.x && p[1] === l.y); grupo.fim = id === 'caravana' ? telaEstrada : janelaPreparo;
   if (grupo.i === grupo.indo) { grupo.indo = null; grupo.fim(); }
 }
 const selo = p => `<span class="risco r${p}">${R.PERIGO[p]}</span>`; // quanto a descida ameaça o time atual
-let onde = 'cripta', prof = 1; // masmorra e profundidade escolhidas
+let onde = 'cripta', prof = 1, fase = null; // masmorra, profundidade e fase escolhidas; fase null = a mais avançada
+const proxFase = id => Math.min(R.vencidas(E, id), R.fasesDe(id).length - 1);
+const objetivo = f => ({ chegar: ['porta', 'Chegue ao final'], elite: ['caveira', `Elite: ${f.elite && R.INIMIGOS[f.elite.find(t => R.INIMIGOS[t].elite)].nome}`], item: ['vela', `Recolha 3 ${(f.item || '').toLowerCase()}s`], chefe: ['caveira', 'Vença o chefe'] })[f.tipo];
+const rostoFase = (id, f) => f.tipo === 'chefe' ? retrato(R.MASMORRAS[id].passos.at(-1).grupo[0]) : f.tipo === 'elite' ? retrato(f.elite.find(t => R.INIMIGOS[t].elite)) : icone(objetivo(f)[0]);
+const premioFase = p => `${p.cartas ? chip('carta', `+${p.cartas}`, 'forte') : ''}${p.ouro ? chip('ouro', `+${p.ouro}`, 'forte') : ''}${p.ferro ? chip('ferro', `+${p.ferro}`, 'forte') : ''}`;
 function janelaPreparo() {
   const m = R.MASMORRAS[onde], max = R.fundo(E, onde); prof = Math.min(prof, max);
-  const apto = timeApto(), risco = onde === 'cripta' && E.prof === 1 ? 0 : prof;
-  janela(`<div class="cx media"><div class="cab"><h2>${m.nome}</h2>${apto.length ? selo(R.perigo(apto, B, onde, risco)) : ''}<button data-a="fecha">Fechar</button></div>
-    <p>${m.intro}</p>
-    <div class="time">${[3, 2, 1, 0].map(i => { const c = carta(E.time[i]); return c ? `<div class="${c.fora ? 'fora' : ''}">${img(retrato(vis(c)))}${c.nome}<br>Nível ${c.nivel}<em class="${c.fora ? '' : 'ok'}">${c.fora ? c.motivo : c.descansado ? 'Descansado' : 'Pronto'}</em></div>` : '<div><br><br>Vazio</div>'; }).join('')}</div>
-    <div class="centro"><button data-a="prof" data-v="-1" ${prof <= 1 ? 'disabled' : ''} aria-label="Menos profundo">–</button><b>Profundidade ${prof}</b><button data-a="prof" data-v="1" ${prof >= max ? 'disabled' : ''} aria-label="Mais profundo">+</button><button data-a="herois">Trocar time</button><button class="forte" data-a="entra" ${apto.length ? '' : 'disabled'}>Entrar com ${apto.length}</button></div>
-    <p class="premio">${m.perola ? `${img(icone('perola'))} Vencer rende uma pérola: +${R.XP_PEROLA} de XP para uma habilidade` : m.brasa ? `${img(icone('brasa'))} Vencer rende uma brasa real: aumenta um atributo de um herói para sempre` : m.estrela ? `${img(icone('estrela'))} Vencer rende um fragmento de estrela: troca uma habilidade por outra` : `${img(icone('badalo'))} Vencer rende uma carta, e um badalo na profundidade mais funda`}</p></div>`);
+  const fs = R.fasesDe(onde), feitas = R.vencidas(E, onde); fase = Math.min(fase ?? fs.length, proxFase(onde));
+  const f = fs[fase], apto = timeApto(), risco = onde === 'cripta' && !feitas ? 0 : prof;
+  janela(`<div class="cx media"><div class="cab"><h2>${m.nome}</h2>${apto.length ? selo(R.perigo(apto, B, onde, risco, 1, fase)) : ''}<button data-a="fecha">Fechar</button></div>
+    ${fs.length > 1 ? `<div class="fases">${fs.map((q, i) => `<button data-a="fase" data-v="${i}" class="${i === fase ? 'sel' : ''} ${i < feitas ? 'ok' : ''} ${q.tipo}" ${i > feitas ? 'disabled' : ''} aria-label="Fase ${i + 1}: ${q.nome}">${img(rostoFase(onde, q))}<b>${i + 1}</b></button>`).join('<i></i>')}</div><p class="obj"><b>${f.nome}</b> ${objetivo(f)[1]}<span class="chs">${f.premio ? fase < feitas ? '' : premioFase(f.premio) : chip('carta', `+${B.relicario ? 2 : 1}`, 'forte') + (prof === max ? chip('badalo', '+1', 'forte') : '')}</span></p>` : `<p>${m.intro}</p>`}
+    <div class="time">${[3, 2, 1, 0].map(i => { const c = carta(E.time[i]); return c ? `<div class="${c.fora ? 'fora' : ''}">${img(retrato(vis(c)))}${c.nome}<br>${c.fora || c.descansado ? `<em class="${c.fora ? '' : 'ok'}">${c.fora ? c.motivo : 'Descansado'}</em>` : `Nível ${c.nivel}`}</div>` : '<div><br><br>Vazio</div>'; }).join('')}</div>
+    <div class="centro">${fs.length > 1 && max < 2 ? '' : `<button data-a="prof" data-v="-1" ${prof <= 1 ? 'disabled' : ''} aria-label="Menos profundo">–</button><b>Profundidade ${prof}</b><button data-a="prof" data-v="1" ${prof >= max ? 'disabled' : ''} aria-label="Mais profundo">+</button>`}<button data-a="herois">Trocar time</button><button class="forte" data-a="entra" ${apto.length ? '' : 'disabled'}>Entrar com ${apto.length}</button></div>
+    ${fs.length > 1 ? '' : `<p class="premio">${m.perola ? `${img(icone('perola'))} Vencer rende uma pérola: +${R.XP_PEROLA} de XP para uma habilidade` : m.brasa ? `${img(icone('brasa'))} Vencer rende uma brasa real: aumenta um atributo de um herói para sempre` : m.estrela ? `${img(icone('estrela'))} Vencer rende um fragmento de estrela: troca uma habilidade por outra` : `${img(icone('badalo'))} Vencer rende uma carta, e um badalo na profundidade mais funda`}</p>`}</div>`);
 }
 
 // ---------- janelas de gestão ----------
@@ -308,9 +314,11 @@ let exp = null, luta = null, rapido = !!E.visu.rapido, auto = false, autoVolta =
 const espera = ms => new Promise((ok, nao) => setTimeout(() => (exp && exp.recua ? nao(ABORTA) : ok()), rapido ? ms * .5 : ms));
 const xHeroi = p => W / 2 - 26 - (p - 1) * Math.min(39, (W / 2 - 46) / 3), xIni = p => W / 2 + 26 + (p - 1) * Math.min(39, (W / 2 - 46) / 3);
 const xAlvoDe = u => { const p = R.postos(luta, u), m = p.reduce((a, b) => a + b, 0) / p.length; return u.lado === 'h' ? xHeroi(m) : xIni(m); };
+// itens da fase: conta os pontos já vencidos
+const itens = () => { const l = exp.passos.filter(p => p.t === 'item'); return l.length ? `<span class="itens" aria-label="Itens recolhidos">${l.map(p => `<b class="${exp.passos.indexOf(p) < exp.i || p.pego ? 'on' : ''}">${img(icone('vela'))}</b>`).join('')}</span>` : ''; };
 function topoCripta() {
   const r = exp.arena;
-  $('#topo').innerHTML = `${r ? `<div class="rival">${img(retrato(r.avatar))}<div>${r.nome}${chip('fogo', luta ? luta.rival.chama : '')}</div></div>` : `<div class="rota" aria-label="Passo ${exp.i + 1} de 7">${exp.passos.map((p, i) => `<i class="${i < exp.i ? 'ok' : i === exp.i ? 'ja' : ''} ${p.t === 'chefe' ? 'chefe' : ''}"></i>`).join('')}</div>`}<div class="meio">${luta ? `<div class="fila">${[luta.atual, ...luta.fila].filter(Boolean).slice(0, W < 350 ? 5 : 7).map(u => `<i class="${u.lado}">${img(retrato(vis(u)), u.nome)}</i>`).join('')}</div>` : ''}</div>
+  $('#topo').innerHTML = `${r ? `<div class="rival">${img(retrato(r.avatar))}<div>${r.nome}${chip('fogo', luta ? luta.rival.chama : '')}</div></div>` : `<div class="rota" aria-label="Sala ${exp.i + 1} de ${exp.passos.length}">${exp.passos.map((p, i) => `<i class="${i < exp.i ? 'ok' : i === exp.i ? 'ja' : ''} ${['chefe', 'elite', 'item'].includes(p.t) ? p.t : ''}"></i>`).join('')}${itens()}</div>`}<div class="meio">${luta ? `<div class="fila">${[luta.atual, ...luta.fila].filter(Boolean).slice(0, W < 350 ? 5 : 7).map(u => `<i class="${u.lado}">${img(retrato(vis(u)), u.nome)}</i>`).join('')}</div>` : ''}</div>
     <button data-a="rapido" class="${rapido ? 'on' : ''}">${rapido ? '2x' : '1x'}</button>${luta ? `<button data-a="auto" class="${auto ? 'on' : ''}">Auto</button>` : ''}<button data-a="som" aria-label="Som">${img(icone(E.som ? 'som' : 'mudo'))}</button><button data-a="recuar">Recuar</button><div class="chama"></div>`;
   mostraChama();
 }
@@ -337,16 +345,16 @@ const avisaLuz = antes => { const l = R.luz(exp.chama); if (l.min < antes.min) {
 const montadas = {};
 // descida salva no começo de cada sala: fechar o jogo no meio volta para a sala em que o grupo estava
 function guardaDescida() {
-  const { onde, prof, i, vida, ouro, ferro, xp, bonus, passos, chama, andar, premios } = exp;
-  E.desc = { onde, prof, i, cs: exp.cs.map(c => c.id), vida: { ...vida }, caiu: [...exp.caiu], ouro, ferro, xp, bonus, passos, chama, andar, premios }; salva();
+  const { onde, prof, fase, i, vida, ouro, ferro, xp, bonus, passos, chama, andar, premios } = exp;
+  E.desc = { onde, prof, fase, i, cs: exp.cs.map(c => c.id), vida: { ...vida }, caiu: [...exp.caiu], ouro, ferro, xp, bonus, passos, chama, andar, premios }; salva();
 }
 function abreDescida(d) {
-  const cs = d.cs.map(carta).filter(Boolean); onde = d.onde; prof = d.prof;
-  return { passos: R.MASMORRAS[d.onde].passos, chama: R.CHAMA.max, andar: 0, premios: semPremios(), ...d, m: R.MASMORRAS[d.onde], cs, cam: d.i ? PARADA(d.i - 1) : 0, vida: { ...d.vida }, caiu: new Set(d.caiu), bonus: [].concat(d.bonus || []), prop: null, anda: false, ritmo: cs.map((c, i) => ({ c, i })) };
+  const cs = d.cs.map(carta).filter(Boolean); onde = d.onde; prof = d.prof; fase = R.fasesDe(onde)[d.fase] ? d.fase : R.fasesDe(onde).length - 1; // descida de antes das fases: era a do chefe
+  return { passos: R.MASMORRAS[d.onde].passos, chama: R.CHAMA.max, andar: 0, premios: semPremios(), ...d, fase, m: R.MASMORRAS[d.onde], cs, cam: d.i ? PARADA(d.i - 1) : 0, vida: { ...d.vida }, caiu: new Set(d.caiu), bonus: [].concat(d.bonus || []), prop: null, anda: false, ritmo: cs.map((c, i) => ({ c, i })) };
 }
 function janelaRetoma() {
   const d = E.desc, m = R.MASMORRAS[d.onde];
-  janela(`<div class="cx" style="width:22rem"><h2 style="margin:0;font:400 1.7rem/1 'Jacquard 24',serif">O grupo espera você</h2><p>${m.nome}, profundidade ${d.prof}</p><div class="chs"><span class="ch">Sala ${d.i + 1}/7</span>${preco(d.ouro, d.ferro)}</div><div class="centro"><button data-a="largaDescida">Voltar com metade</button><button class="forte" data-a="retoma">Continuar a descida</button></div></div>`);
+  janela(`<div class="cx" style="width:22rem"><h2 style="margin:0;font:400 1.7rem/1 'Jacquard 24',serif">O grupo espera você</h2><p>${m.nome}, ${R.fasesDe(d.onde).length > 1 && R.fasesDe(d.onde)[d.fase]?.nome || `profundidade ${d.prof}`}</p><div class="chs"><span class="ch">Sala ${d.i + 1}/${d.passos?.length || 7}</span>${preco(d.ouro, d.ferro)}</div><div class="centro"><button data-a="largaDescida">Voltar com metade</button><button class="forte" data-a="retoma">Continuar a descida</button></div></div>`);
 }
 async function abreCena(onde) {
   Som.musica(onde); Som.prepara([...timeApto().map(c => c.classe), R.MASMORRAS[onde].passos.at(-1).grupo[0]], idioma()); /* vozes baixadas antes da primeira fala */ Som.toca('sino'); modo = 'cripta'; $('#tocando').classList.remove('vai'); aberta = null; $('#janela').hidden = true; $('#unidades').innerHTML = ''; $('#base').innerHTML = '';
@@ -356,18 +364,19 @@ async function abreCena(onde) {
 async function expedicao(volta) {
   await abreCena(onde);
   const cs = timeApto();
-  exp = volta ? abreDescida(volta) : { m: R.MASMORRAS[onde], passos: onde === 'cripta' && E.prof === 1 ? R.MASMORRAS[onde].passos : R.sorteiaDescida(onde), chama: R.CHAMA.max, andar: 0, premios: semPremios(), onde, cs, prof, i: 0, cam: 0, vida: Object.fromEntries(cs.map(c => [c.id, R.atributos(c, B).vida])), caiu: new Set(), ouro: 0, ferro: 0, xp: 0, bonus: [], prop: null, anda: false, ritmo: cs.map((c, i) => ({ c, i })) };
-  topoCripta(); faixa_(exp.m.nome, `Profundidade ${prof}`);
+  exp = volta ? abreDescida(volta) : { m: R.MASMORRAS[onde], fase: fase ??= proxFase(onde), passos: R.sorteiaDescida(onde, fase), chama: R.CHAMA.max, andar: 0, premios: semPremios(), onde, cs, prof, i: 0, cam: 0, vida: Object.fromEntries(cs.map(c => [c.id, R.atributos(c, B).vida])), caiu: new Set(), ouro: 0, ferro: 0, xp: 0, bonus: [], prop: null, anda: false, ritmo: cs.map((c, i) => ({ c, i })) };
+  topoCripta(); faixa_(ehChefe() ? exp.m.nome : R.fasesDe(onde)[exp.fase].nome, ehChefe() ? `Profundidade ${prof}` : objetivo(R.fasesDe(onde)[exp.fase])[1]);
   let res = 'vitoria';
   try {
     do {
-      for (; exp.i < 7; exp.i++) {
+      for (; exp.i < exp.passos.length; exp.i++) {
         guardaDescida();
-        const p = exp.passos[exp.i]; topoCripta(); exp.prop = p.t === 'evento' ? p.id : p.t === 'fogueira' ? 'fogueira' : null; exp.cl = p.cl;
+        const p = exp.passos[exp.i]; topoCripta(); exp.prop = p.t === 'evento' ? p.id : p.t === 'fogueira' ? 'fogueira' : p.t === 'item' && !p.pego ? 'item' : null; exp.cl = p.cl;
         if (exp.i) mudaChama(-1);
         if (exp.i && talvez(.35)) { const c = um(cs); diz(c, 'anda', xAnda(c)); }
         await caminha(PARADA(exp.i));
-        if (p.grupo) { if (!await combate(p)) { res = 'derrota'; break; } } else await evento(p);
+        if (p.t === 'item' && await pegaItem(p)) continue;
+        if (p.grupo) { if (!await combate(p)) { res = 'derrota'; break; } if (p.t === 'item') achou(p); } else await evento(p);
       }
     } while (res === 'vitoria' && await desceMais());
   } catch (e) { if (e !== ABORTA) throw e; res = 'recuo'; }
@@ -375,14 +384,23 @@ async function expedicao(volta) {
 }
 const vidaTime = () => Math.round(exp.cs.reduce((s, c) => s + exp.vida[c.id] / R.atributos(c, B).vida, 0) / exp.cs.length * 100);
 const estadoTime = () => `<div class="chs">${chip('cura', `${vidaTime()}%`)}${chip('fogo', `${exp.chama}/${R.CHAMA.max}`)}</div>`; // vida e chama nas escolhas da descida
+const ehChefe = () => R.fasesDe(exp.onde)[exp.fase].tipo === 'chefe';
+// ponto de item: gasta chama e passa direto, ou luta com quem está em volta. true: pegou sem lutar
+async function pegaItem(p) {
+  const nome = R.fasesDe(exp.onde)[exp.fase].item, l = exp.passos.filter(q => q.t === 'item'), K = R.CUSTO_ITEM;
+  const v = await escolha(`<div class="cx evento"><h2 style="margin:0;font:400 1.6rem/1 'Jacquard 24',serif">${nome} ${l.indexOf(p) + 1} de ${l.length}</h2>${estadoTime()}<div class="ops"><button data-a="op" data-v="chama" ${exp.chama < K ? 'disabled' : ''}><b>Abrir caminho com fogo</b><span class="chs">${chip('fogo', `−${K}`)}${chip('vela', '+1', 'forte')}</span></button><button data-a="op" data-v="luta"><b>Lutar</b><span class="chs">${p.grupo.map(t => img(retrato(t), R.INIMIGOS[t].nome)).join('')}${chip('vela', '+1', 'forte')}${chip('ouro', 'Saque')}</span></button></div></div>`);
+  if (v !== 'chama') return false;
+  mudaChama(-K); achou(p); await espera(900); return true;
+}
+function achou(p) { p.pego = true; exp.prop = null; Som.toca('luz'); numero(W * .68, 70, `+1 ${R.fasesDe(exp.onde)[exp.fase].item.toLowerCase()}`, '#ffd35a'); topoCripta(); }
 // chefe vencido: voltar com tudo ou arriscar o saque num andar mais fundo. O que o chefe deu já fica guardado.
 async function desceMais() {
-  if (primeira()) return false;
+  if (!ehChefe()) return false;
   const K = R.CHAMA, mais = Math.round((exp.andar + 1) * K.andarSaque * 100), risco = R.perigo(exp.cs, B, onde, exp.prof + 1, Math.min(1, vidaTime() / 100 + K.andarCura));
   $('#topo').innerHTML = '';
   const v = await escolha(`<div class="cx" style="width:25rem"><h2 style="margin:0;font:400 1.6rem/1 'Jacquard 24',serif">O caminho continua</h2>${estadoTime()}<div class="ops col"><button data-a="op" data-v="volta"><b>Voltar com tudo</b><span class="chs">${preco(exp.ouro, exp.ferro)}</span></button><button data-a="op" data-v="desce"><b>Descer à profundidade ${exp.prof + 1} ${selo(risco)}</b><span class="chs"><span class="ch forte">Saque +${mais}%</span>${chip('cura', `+${K.andarCura * 100}%`)}${chip('fogo', `+${K.andarChama}`)}<span class="ch ruim">Se cair: ${preco(risco2(exp.ouro, Math.round(exp.ouro / 2)))}</span></span></button></div></div>`);
   if (v !== 'desce') return false;
-  premiaChefe(); exp.prof++; prof = exp.prof; exp.andar++; exp.i = 0; exp.cam = 0; exp.passos = R.sorteiaDescida(onde);
+  premiaFase(); exp.prof++; prof = exp.prof; exp.andar++; exp.i = 0; exp.cam = 0; exp.passos = R.sorteiaDescida(onde, exp.fase);
   for (const c of exp.cs) { const m = R.atributos(c, B).vida; exp.vida[c.id] = Math.min(m, exp.vida[c.id] + Math.round(m * K.andarCura)); }
   exp.chama = Math.min(K.max, exp.chama + K.andarChama); Som.toca('sino'); faixa_(exp.m.nome, `Profundidade ${exp.prof}`);
   return true;
@@ -436,24 +454,24 @@ async function evento(p) {
 const xAnda = c => { const i = exp.cs.indexOf(c); return 30 + (exp.cs.length - 1 - i) * 36; };
 
 // ---------- combate ----------
-const primeira = () => exp.onde === 'cripta' && E.prof === 1; // até a primeira vitória: inimigos mais fracos e ninguém se fere
+const primeira = () => exp.onde === 'cripta' && !R.vencidas(E, 'cripta'); // até a primeira vitória: inimigos mais fracos e ninguém se fere
 async function combate(p) {
   const us = exp.cs.map(c => R.uniHeroi(c, B, exp.vida[c.id])), dific = primeira() ? 0 : exp.prof;
   for (const { stat, v } of exp.bonus) for (const u of us) u.st.push({ t: 'buff', stat, v, n: 99 });
   exp.bonus = exp.bonus.filter(b => b.fica);
-  luta = R.novaBatalha([...us], p.grupo.map(t => R.uniInimigo(t, dific)), p.t === 'luta' && { tipo: R.sorteia(p.grupo), prof: dific }, exp.chama);
+  luta = R.novaBatalha([...us], p.grupo.map(t => R.uniInimigo(t, dific)), ['luta', 'item'].includes(p.t) && { tipo: R.sorteia(p.grupo), prof: dific }, exp.chama);
   cena = { us: [...us, ...luta.i], fx: [], treme: 0 };
   if (p.t === 'chefe') { autoVolta = auto; auto = false; } else if (autoVolta) { auto = true; autoVolta = false; } // o Auto para no chefe e volta na luta comum
   us.forEach((u, i) => { u.x = xAnda(exp.cs[i]); u.vv = u.vida; u.pose = null; }); luta.i.forEach((u, i) => { u.x = W + 40 + i * 34; u.vv = u.vida; });
   topoCripta(); painel(null);
   Som.musica(p.t === 'chefe' ? 'chefe' : 'luta');
-  if (p.t === 'chefe') { Som.toca('sino'); faixa_(...exp.m.chefe); if (autoVolta) aviso('O Auto parou no chefe. Ligue de novo se quiser'); await espera(1500); const c = luta.i.find(x => FALAS[x.tipo]?.luta); if (c) { diz(c, 'luta'); await espera(3200); } } else { faixa_('Uma emboscada'); Som.toca('emboscada'); await espera(1000); if (talvez(.6)) diz(um(us), 'luta'); }
+  if (p.t === 'chefe') { Som.toca('sino'); faixa_(...exp.m.chefe); if (autoVolta) aviso('O Auto parou no chefe. Ligue de novo se quiser'); await espera(1500); const c = luta.i.find(x => FALAS[x.tipo]?.luta); if (c) { diz(c, 'luta'); await espera(3200); } } else if (p.t === 'elite') { Som.toca('sino'); faixa_(luta.i.find(x => x.elite).nome, 'Elite'); await espera(1500); if (talvez(.6)) diz(um(us), 'luta'); } else { faixa_(p.t === 'item' ? 'Tem gente guardando' : 'Uma emboscada'); Som.toca('emboscada'); await espera(1000); if (talvez(.6)) diz(um(us), 'luta'); }
   if (!E.visu.luta) { E.visu.luta = 1; salva(); if (!comTutorial()) aviso('Toque numa habilidade e depois no alvo marcado'); }
   const res = await luta_();
   luta.atual = null; $('#unidades').innerHTML = ''; $('#base').innerHTML = '';
   for (const u of us) { if (u.vida <= 0) exp.caiu.add(u.id); exp.vida[u.id] = Math.min(u.max, Math.max(u.vida, Math.round(u.max * .3)) + Math.round(u.max * (B.curativo || 0) / 100)); }
   if (res === 'derrota') { exp.noAuto = auto; Som.toca('derrota'); await espera(900); luta = null; return false; }
-  const f = R.forca(exp.prof), sq = fatorSaque(), chefe = p.t === 'chefe', k = R.SAQUE[chefe ? 'chefe' : 'luta'], o = Math.round(k.ouro * sq), fe = Math.round(k.ferro * sq);
+  const f = R.forca(exp.prof), sq = fatorSaque(), chefe = p.t === 'chefe', k = R.SAQUE[p.t] || R.SAQUE.luta, o = Math.round(k.ouro * sq), fe = Math.round(k.ferro * sq);
   exp.ouro += o; exp.ferro += fe; exp.xp += Math.round(k.xp * f * exp.m.saque);
   marca('luta');
   Som.musica(exp.onde); Som.toca('vitoria'); faixa_(chefe ? exp.m.vitoria : 'Caminho livre', `+${o} ouro, +${fe} ferro`); await espera(1700);
@@ -686,6 +704,7 @@ function cenaCripta() {
     if (exp.prop === 'relogio') relogioParado(g, Math.round(px), PES + 2, T);
     if (exp.prop === 'sarcofago') sarcofago(g, Math.round(px - 33), PES + 2);
     if (exp.prop === 'altar') { altar(g, Math.round(px - 30), PES + 2); for (const [a, b] of [[-24, 8], [-18, 5], [22, 7]]) vela(g, [], Math.round(px + a), PES - 26, b), chama(g, Math.round(px + a + 1), PES - 26 - b, T + a, 3); }
+    if (exp.prop === 'item') { altar(g, Math.round(px - 30), PES + 2); vela(g, [], Math.round(px), PES - 26, 9); chama(g, Math.round(px + 1), PES - 35, T, 5); }
     if (fog) { for (const [a, b, c, d] of [[-14, 0, 12, -5], [-12, -5, 14, 0]]) { const t = 12; for (let i = 0; i <= t; i++) ret(g, i % 4 ? '#47291a' : '#744a2a', Math.round(px + a + (c - a) * i / t), Math.round(PES + b + (d - b) * i / t) - 2, 4, 4); } for (const [a, n] of [[-5, 15], [5, 17], [0, 25]]) chama(g, Math.round(px + a), PES - 4, T + a, n); g.globalCompositeOperation = 'lighter'; poeLuz(g, '#5a2810', 62, px, PES - 12); g.globalCompositeOperation = 'source-over'; }
     if (luta || cena.us.length) { const o = [...cena.us].filter(u => !u.caiu || T - u.caiu < .7); const f = cena.perto?.us || []; for (const u of o) if (!f.includes(u)) unidade(u, !luta || !luta[u.lado].includes(u)); cena.fx = cena.fx.filter(q => T - q.t0 < .5); for (const q of cena.fx) if (!f.includes(q.u)) desenhaFx(q.t, q.x, (T - q.t0) / .5, q.inv); }
     else for (const c of [...exp.cs].reverse()) { const i = exp.cs.indexOf(c), x = xAnda(c); sombra(x); pinta_(vis(c), exp.anda ? 'anda' + (Math.floor(T * (rapido ? 13 : 8) + i) % 4) : 'idle' + (Math.floor(T * 1.8 + i * .4) % 2), x); const l = 26, m = R.atributos(c, B).vida, bx = Math.round(x - 13); ret(g, TINTA, bx - 1, PES + 2, l + 2, 5); ret(g, '#3a1c24', bx, PES + 3, l, 3); ret(g, '#5fae4a', bx, PES + 3, Math.round(l * exp.vida[c.id] / m), 3); }
@@ -697,11 +716,19 @@ function cenaCripta() {
   primeiroPlano();
   g.restore();
 }
-const semPremios = () => ({ badalos: 0, abriu: 0, perolas: 0, estrelas: 0, brasas: 0, cartas: [], fechadas: Object.keys(R.MASMORRAS).filter(id => !R.aberta(E, id)) });
+const semPremios = () => ({ badalos: 0, ouro: 0, ferro: 0, abriu: 0, perolas: 0, estrelas: 0, brasas: 0, cartas: [], fechadas: Object.keys(R.MASMORRAS).filter(id => !R.aberta(E, id)) });
+// prêmio da fase atual; a do chefe tem o prêmio próprio, e as outras só pagam na primeira vitória
+function premiaFase() {
+  if (ehChefe()) return premiaChefe();
+  const P = exp.premios, g = R.venceFase(E, exp.onde, exp.fase);
+  if (exp.passos.some(p => p.t === 'elite')) marcaChefe(); else if (!exp.caiu.size) marca('intacto');
+  if (g) { P.ouro += g.ouro; P.ferro += g.ferro; P.cartas.push(...g.cartas); P.fase = exp.fase + 1; }
+}
+function marcaChefe() { marca('chefe'); if (!exp.caiu.size) marca('intacto'); for (const k of new Set(exp.cs.map(c => c.classe))) marca('classe', k); }
 // prêmio do chefe do andar atual: entra na conta na hora e é somado para a tela final
 function premiaChefe() {
-  const { cs, premios: P, prof: p, onde: id, m } = exp, nova = p === R.fundo(E, id), n = nova ? 2 : 1;
-  marca('chefe'); if (!exp.caiu.size) marca('intacto'); for (const k of new Set(cs.map(c => c.classe))) marca('classe', k);
+  const { premios: P, prof: p, onde: id, m } = exp, nova = p === R.fundo(E, id), n = nova ? 2 : 1;
+  marcaChefe();
   if (nova) { P.abriu = p + 1; if (id === 'cripta') { E.prof++; P.badalos++; } else E.fundo = { ...E.fundo, [id]: p + 1 }; }
   if (m.perola) { P.perolas += n; E.perolas = (E.perolas || 0) + n; }
   if (m.estrela) { P.estrelas += n; E.estrelas = (E.estrelas || 0) + n; }
@@ -714,13 +741,13 @@ function fimExpedicao(res) {
   delete E.desc; E.ouro += ouro; E.ferro += ferro;
   const reserva = E.cartas.filter(c => !cs.includes(c) && c.nivel < R.NIVEL_MAX), xpRes = reserva.map(c => R.xpReserva(c, cs, exp.xp)); // antes do time subir de nível
   const subiu = cs.map(c => R.ganhaXp(c, exp.xp)), subiuRes = reserva.filter((c, i) => R.ganhaXp(c, xpRes[i])).length;
-  const facil = primeira(); // antes de premiar: vencer o chefe abre a profundidade 2
+  const facil = primeira(), F = R.fasesDe(exp.onde), deFase = !ehChefe(); // antes de premiar: vencer abre a fase seguinte
   R.fechaRodada(E.cartas, cs.map(c => c.id), facil ? [] : res === 'derrota' ? cs.map(c => c.id) : [...caiu], B);
-  if (venceu) premiaChefe();
+  if (venceu) premiaFase();
   const P = exp.premios, novas = P.cartas.map(carta).filter(Boolean);
   salva();
-  janela(`<div class="cx fim" style="width:27rem"><div class="cab"><h2>${{ vitoria: exp.m.vitoria, derrota: exp.m.derrota, recuo: 'Retirada' }[res]}</h2><span>${venceu ? preco(ouro, ferro) : preco(risco2(Math.round(exp.ouro), ouro), exp.ferro ? risco2(Math.round(exp.ferro), ferro) : 0)}</span><button class="forte" data-a="volta">Voltar à caravana</button></div>
-    ${venceu ? '' : `<p>Ninguém morreu.${facil && res === 'derrota' ? ' Aqui ninguém se fere: melhore o time e volte.' : exp.noAuto ? ' O Auto jogou a última luta: jogar você mesmo rende mais.' : ''}</p>`}<div class="chs">${[['badalos', 'badalo', 'Badalo'], ...R.RELIQUIAS.map(k => [k, ...RELIQ[k]])].filter(([k]) => P[k]).map(([k, ic, n]) => chip(ic, `+${P[k]} ${n}`, 'forte')).join('')}${P.abriu ? `<span class="ch forte">Profundidade ${P.abriu} aberta</span>` : ''}${P.fechadas.filter(id => R.aberta(E, id)).map(id => `<span class="ch forte">Novo no mapa: ${R.MASMORRAS[id].nome}</span>`).join('')}</div>
+  janela(`<div class="cx fim" style="width:27rem"><div class="cab"><h2>${{ vitoria: deFase ? F[exp.fase].nome : exp.m.vitoria, derrota: exp.m.derrota, recuo: 'Retirada' }[res]}</h2><span>${venceu ? preco(ouro, ferro) : preco(risco2(Math.round(exp.ouro), ouro), exp.ferro ? risco2(Math.round(exp.ferro), ferro) : 0)}</span>${venceu && deFase ? `<button data-a="volta">Caravana</button><button class="forte" data-a="proxima">Próxima fase</button>` : '<button class="forte" data-a="volta">Voltar à caravana</button>'}</div>
+    ${venceu ? '' : `<p>Ninguém morreu.${facil && res === 'derrota' ? ' Aqui ninguém se fere: melhore o time e volte.' : exp.noAuto ? ' O Auto jogou a última luta: jogar você mesmo rende mais.' : ''}</p>`}<div class="chs">${venceu && deFase ? '<span class="ch forte">Fase vencida</span>' : ''}${premioFase({ ouro: P.ouro, ferro: P.ferro })}${P.fase ? `<span class="ch forte">Fase ${P.fase + 1} aberta: ${F[P.fase].nome}</span>` : ''}${[['badalos', 'badalo', 'Badalo'], ...R.RELIQUIAS.map(k => [k, ...RELIQ[k]])].filter(([k]) => P[k]).map(([k, ic, n]) => chip(ic, `+${P[k]} ${n}`, 'forte')).join('')}${P.abriu ? `<span class="ch forte">Profundidade ${P.abriu} aberta</span>` : ''}${P.fechadas.filter(id => R.aberta(E, id)).map(id => `<span class="ch forte">Novo no mapa: ${R.MASMORRAS[id].nome}</span>`).join('')}</div>
     <div class="time">${cs.map((c, i) => `<div>${img(retrato(vis(c)))}${c.nome}<br>Nível ${c.nivel}<em class="${c.fora ? '' : 'ok'}">${c.fora ? `${c.motivo} (${c.fora})` : subiu[i] ? 'Subiu de nível' : `+${exp.xp} XP`}</em></div>`).reverse().join('')}${novas.length > 2 ? '' : novas.map(premio => `<div style="background:var(--painel2)">${img(retrato(premio.classe))}${premio.nome}<em class="ok">Nova carta de ${R.CLASSES[premio.classe].nome}</em></div>`).join('')}</div>${novas.length > 2 ? `<p>Novas cartas: ${novas.map(c => `<b>${c.nome}</b> (${R.CLASSES[c.classe].nome})`).join(', ')}</p>` : ''}
     ${exp.xp && reserva.length ? `<div class="chs"><span class="ch">Reserva: ${[...new Set(xpRes)].sort((a, b) => a - b).map(v => `+${v}`).join(' ou ')} XP</span>${subiuRes ? `<span class="ch forte">${subiuRes} subi${subiuRes > 1 ? 'ram' : 'u'} de nível</span>` : ''}</div>` : ''}</div>`);
   Som.toca(venceu ? 'vitoria' : 'derrota'); exp.fim = true;
@@ -810,6 +837,8 @@ const ACOES = {
   fecha() { aberta = null; modo === 'mapa' ? telaMapa() : telaEstrada(); },
   local: vaiPara,
   prof(v) { prof += +v; janelaPreparo(); },
+  fase(v) { fase = +v; janelaPreparo(); },
+  proxima() { const id = exp.onde, f = Math.min(exp.fase + 1, proxFase(id)); this.volta(); telaMapa(); onde = id; fase = f; const l = LOCAIS.find(q => q.id === id); grupo.i = ROTA.findIndex(p => p[0] === l.x && p[1] === l.y); [grupo.x, grupo.y] = ROTA[grupo.i]; janelaPreparo(); },
   entra() { expedicao(); },
   sel(v) { sel = v; rolagem(janelaHerois); },
   poe(v) { E.time = [...E.time.filter(id => id !== v), sel]; arrumaTime(); salva(); rolagem(janelaHerois); },
@@ -918,7 +947,7 @@ const ACOES = {
     const st = u.st.map(e => e.t === 'buff' ? `${e.v > 0 ? '+' : ''}${e.v} ${R.ATRIBUTOS[e.stat]}` : R.NOME_EF[e.t]).join(', ');
     $('#base .desc').innerHTML = `<b>${u.nome} ${u.vida}/${u.max}</b><span>Defesa ${R.attr(u, 'defesa')}, Esquiva ${R.attr(u, 'esquiva')}, Resistência ${R.attr(u, 'resist')}${st ? `. ${st}` : ''}</span>`;
   },
-  volta() { exp = null; grupo.i = 0; [grupo.x, grupo.y] = ROTA[0]; telaEstrada(); },
+  volta() { exp = null; fase = null; grupo.i = 0; [grupo.x, grupo.y] = ROTA[0]; telaEstrada(); },
   comeca() { $('#janela').hidden = true; telaEstrada(); },
   retoma() { onde = E.desc.onde; expedicao(E.desc); },
   largaDescida() { exp = abreDescida(E.desc); fimExpedicao('recuo'); },

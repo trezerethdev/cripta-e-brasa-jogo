@@ -78,6 +78,7 @@ const R = (() => {
     e_varre: { nome: 'Terra Revolta', fx: 'impacto', de: '12', em: '123', alvo: 'inimigo', area: 1, mult: .55, recarga: 2 },
     e_marca: { nome: 'Cova Aberta', fx: 'trevas', de: '1234', em: '1234', alvo: 'inimigo', mult: .4, recarga: 2, ef: [{ t: 'marca', n: 2, ch: 110 }] },
     e_levanta: { nome: 'Levantem!', fx: 'trevas', de: '1234', alvo: 'proprio', invoca: 'esqueleto', recarga: 3 },
+    e_ratos: { nome: 'Chamar os Ratos', fx: 'trevas', de: '1234', alvo: 'proprio', invoca: 'rato', recarga: 3 },
     // Pântano
     e_lingua: { nome: 'Língua Pegajosa', fx: 'impacto', de: '1234', em: '234', alvo: 'inimigo', mult: .8, ef: [{ t: 'buff', stat: 'veloc', v: -3, n: 2, ch: 100 }] },
     e_cuspe: { nome: 'Cuspe Ácido', fx: 'veneno', de: '1234', em: '12', alvo: 'inimigo', mult: .6, ef: [{ t: 'veneno', v: 2, n: 3, ch: 90 }] },
@@ -142,7 +143,10 @@ const R = (() => {
     esqueleto: { nome: 'Ossada', skills: ['e_corte', 'e_rasga'], base: { vida: 29, dano: 8.4, defesa: 10, critico: 5, esquiva: 3, resist: 25, precisao: 88, veloc: 3 } },
     arqueiro: { nome: 'Ossada Arqueira', skills: ['e_flecha', 'e_chute'], base: { vida: 21, dano: 8.4, defesa: 0, critico: 10, esquiva: 8, resist: 15, precisao: 90, veloc: 6 } },
     cultista: { nome: 'Velador', skills: ['e_sussurro', 'e_remenda'], base: { vida: 25, dano: 7, defesa: 0, critico: 5, esquiva: 8, resist: 35, precisao: 92, veloc: 5 } },
-    coveiro: { nome: 'O Coveiro', tam: 2, acoes: 2, skills: ['e_pa', 'e_varre', 'e_marca', 'e_levanta'], base: { vida: 91, dano: 6.5, defesa: 10, critico: 5, esquiva: 0, resist: 50, precisao: 92, veloc: 5 } },
+    // elites: um inimigo do mapa, maior, com um golpe que ensina o do chefe (marcar, chamar ajuda). A aparência está em ELITES, em sprites.js
+    capitao: { nome: 'Capitão das Covas', elite: 1, acoes: 2, skills: ['e_corte', 'e_rasga', 'e_marca'], base: { vida: 120, dano: 11.5, defesa: 15, critico: 5, esquiva: 3, resist: 35, precisao: 92, veloc: 5 } },
+    velador: { nome: 'Velador da Vela Alta', elite: 1, acoes: 2, skills: ['e_sussurro', 'e_ratos'], base: { vida: 72, dano: 8, defesa: 0, critico: 5, esquiva: 8, resist: 35, precisao: 94, veloc: 6 } },
+    coveiro: { nome: 'O Coveiro', tam: 2, acoes: 2, skills: ['e_pa', 'e_varre', 'e_marca', 'e_levanta'], base: { vida: 105, dano: 7.2, defesa: 10, critico: 5, esquiva: 0, resist: 50, precisao: 92, veloc: 5 } },
     // Pântano: sapo alcança a retaguarda, fátuo desvia muito, afogado tem defesa alta (pede magia ou sangramento), bruxa envenena o grupo
     sapo: { nome: 'Sapo do Lodo', skills: ['e_lingua', 'e_cuspe'], base: { vida: 47, dano: 12, defesa: 5, critico: 5, esquiva: 6, resist: 20, precisao: 90, veloc: 5 } },
     fatuo: { nome: 'Fogo-Fátuo', skills: ['e_lampejo'], base: { vida: 31, dano: 14, defesa: 0, critico: 10, esquiva: 22, resist: 5, precisao: 92, veloc: 9 } },
@@ -166,7 +170,14 @@ const R = (() => {
   const MASMORRAS = {
     cripta: {
       nome: 'Cripta dos Sinos Mudos', intro: 'O coveiro rouba os badalos dos sinos para que ninguém ouça os mortos acordarem.',
-      chefe: ['Coveiro dos Sinos', 'Ele cava mais rápido do que você enterra'], vitoria: 'Sinos de volta', derrota: 'Derrota na cripta', saque: 1, forca: 52,
+      chefe: ['Coveiro dos Sinos', 'Ele cava mais rápido do que você enterra'], vitoria: 'Sinos de volta', derrota: 'Derrota na cripta', saque: 1, forca: 55.5,
+      // fases antes do chefe. salas: número = luta (0 fácil a 2 difícil, de passos e VARIA). forca: quanto a fase pesa no selo de perigo, medido em simulação
+      fases: [
+        { nome: 'O Portão', tipo: 'chegar', salas: [0, 'evento', 1, 'fogueira', 1], forca: .68, premio: { cartas: 1 } },
+        { nome: 'Covas Rasas', tipo: 'elite', salas: [1, 'evento', 1, 'fogueira', 'elite'], elite: ['capitao', 'esqueleto', 'arqueiro'], forca: .9, premio: { cartas: 1 } },
+        { nome: 'O Túmulo da Família', tipo: 'item', salas: [1, 'item', 'item', 'fogueira', 2, 'item'], item: 'Vela', guardas: [['esqueleto', 'arqueiro'], ['esqueleto', 'cultista'], ['cultista', 'arqueiro']], forca: .7, premio: { ouro: 150, ferro: 20 } },
+        { nome: 'Capela Muda', tipo: 'elite', salas: [1, 'evento', 2, 'fogueira', 2, 'elite'], elite: ['esqueleto', 'velador', 'cultista'], forca: .95, premio: { cartas: 1 } },
+      ],
       passos: [
         { t: 'luta', grupo: ['rato', 'esqueleto', 'rato'] },
         { t: 'evento', id: 'sarcofago' },
@@ -179,7 +190,7 @@ const R = (() => {
     },
     // abre ao vencer a cripta na profundidade 2; aqui o prêmio é pérola (XP de habilidade), não badalo nem carta
     pantano: {
-      nome: 'Pântano da Lua Torta', intro: 'A lua caiu torta sobre o brejo, e a Rainha do Lodo engoliu os pedaços. Tudo aqui tem veneno.', abre: ['cripta', 3],
+      nome: 'Pântano da Lua Torta', intro: 'A lua caiu torta sobre o brejo, e a Rainha do Lodo engoliu os pedaços. Tudo aqui tem veneno.', abre: ['cripta', 2],
       chefe: ['Rainha do Lodo', 'Ela engoliu a lua. Você cabe inteiro'], vitoria: 'Lua no lugar', derrota: 'Derrota no brejo', saque: 1.5, forca: 85, perola: 1,
       passos: [
         { t: 'luta', grupo: ['sapo', 'fatuo', 'fatuo'] },
@@ -233,7 +244,28 @@ const R = (() => {
   };
   const EVENTOS_GERAIS = ['perdido', 'bau', 'braseiro'];
   // monta as 7 salas de uma descida: grupos, eventos e parte da ordem mudam; fogueira no meio e chefe no fim, sempre
-  function sorteiaDescida(id) {
+  const CUSTO_ITEM = 3; // chama para pegar um item sem lutar
+  const fasesDe = id => [...(MASMORRAS[id].fases || []), { nome: MASMORRAS[id].chefe[0], tipo: 'chefe', forca: 1 }];
+  // fases já vencidas; vencer o chefe na profundidade 1 vence todas, e por isso saves antigos já entram com o mapa completo
+  const vencidas = (e, id) => { const n = fasesDe(id).length, v = e.fases && e.fases[id]; return fundo(e, id) > 1 ? n : Number.isInteger(v) ? limita(v, 0, n - 1) : 0; };
+  // prêmio da primeira vitória; devolve o que deu, ou null se a fase já tinha sido vencida
+  function venceFase(e, id, i) {
+    const f = fasesDe(id)[i]; if (f.tipo === 'chefe' || i !== vencidas(e, id)) return null;
+    e.fases = { ...e.fases, [id]: i + 1 };
+    const { cartas = 0, ouro = 0, ferro = 0 } = f.premio, novas = [];
+    e.ouro += ouro; e.ferro += ferro;
+    for (let k = 0; k < cartas; k++) if (e.cartas.length < ROSTER_MAX) { const c = novaCarta(); e.cartas.push(c); novas.push(c.id); } else e.ouro += PRECO_CARTA;
+    return { ouro, ferro, cartas: novas };
+  }
+  function sorteiaFase(id, f) {
+    const { passos } = MASMORRAS[id], lutas = passos.filter(p => p.t === 'luta'), evs = embaralha([...passos.filter(p => p.t === 'evento').map(p => p.id), ...EVENTOS_GERAIS]);
+    return f.salas.map(q => {
+      if (q === 'evento') { const e = evs.pop(); return { t: 'evento', id: e, ...(e === 'perdido' ? { cl: sorteia(Object.keys(CLASSES)) } : {}) }; }
+      return q === 'fogueira' ? { t: q } : q === 'item' ? { t: q, grupo: sorteia(f.guardas) } : q === 'elite' ? { t: q, grupo: f.elite } : { t: 'luta', grupo: sorteia([lutas[q].grupo, ...VARIA[id][q]]) };
+    });
+  }
+  function sorteiaDescida(id, i) {
+    const f = fasesDe(id)[i]; if (f && f.salas) return sorteiaFase(id, f);
     const { passos } = MASMORRAS[id], l = passos.filter(p => p.grupo).map((p, i) => ({ t: p.t, grupo: sorteia([p.grupo, ...VARIA[id][i]]) }));
     const ev = embaralha([...passos.filter(p => p.t === 'evento').map(p => p.id), ...EVENTOS_GERAIS]).slice(0, 2).map(e => ({ t: 'evento', id: e, ...(e === 'perdido' ? { cl: sorteia(Object.keys(CLASSES)) } : {}) }));
     return [l[0], ...(chance(50) ? [ev[0], l[1]] : [l[1], ev[0]]), { t: 'fogueira' }, ...(chance(50) ? [ev[1], l[2]] : [l[2], ev[1]]), l[3]];
@@ -275,8 +307,8 @@ const R = (() => {
     const l = cartas.map(c => ({ c, a: atributos(c, bon) })), t = f => l.reduce((x, y) => x + f(y), 0);
     return Math.sqrt(t(({ c, a }) => a.dano * (1 + a.critico / 200) * c.skills.reduce((x, s) => x + 1 + (nivelSkill(s.xp) - 1) * .15, 0) / c.skills.length) * t(({ a }) => a.vida / (1 - a.defesa / 100)));
   };
-  const folga = (cartas, bon, id, prof, vida = 1) => forcaTime(cartas, bon) * Math.sqrt(vida) * (cartas.some(c => c.classe === 'curandeira') ? 1 : .92) / (MASMORRAS[id].forca * forca(prof));
-  const perigo = (cartas, bon, id, prof, vida) => { const f = folga(cartas, bon, id, prof, vida); return f >= 1.17 ? 0 : f >= 1 ? 1 : 2; };
+  const folga = (cartas, bon, id, prof, vida = 1, fase = fasesDe(id).length - 1) => forcaTime(cartas, bon) * Math.sqrt(vida) * (cartas.some(c => c.classe === 'curandeira') ? 1 : .92) / (MASMORRAS[id].forca * fasesDe(id)[fase].forca * forca(prof));
+  const perigo = (cartas, bon, id, prof, vida, fase) => { const f = folga(cartas, bon, id, prof, vida, fase); return f >= 1.17 ? 0 : f >= 1 ? 1 : 2; };
   const aberta = (e, id) => { const a = MASMORRAS[id].abre; return !a || fundo(e, a[0]) >= a[1]; };
 
   // ---------- árvore de melhorias ----------
@@ -358,7 +390,7 @@ const R = (() => {
   const NIVEL_MAX = 10;
   const xpNivel = n => 40 + n * 60 + n * n * 25;
   // ganho por luta na profundidade 1 da cripta; masmorra e profundidade multiplicam
-  const SAQUE = { luta: { ouro: 45, ferro: 6, xp: 13 }, chefe: { ouro: 150, ferro: 30, xp: 34 } };
+  const SAQUE = { luta: { ouro: 45, ferro: 6, xp: 14 }, elite: { ouro: 90, ferro: 16, xp: 22 }, chefe: { ouro: 150, ferro: 30, xp: 34 } };
   const DESCANSO = 5; // quem ficou na caravana entra na próxima descida com +5% de vida e dano
   // quem ficou ganha metade do XP; quem está 2 níveis ou mais atrás do time ganha inteiro, para alcançar
   const xpReserva = (c, foram, xp) => Math.round(xp * (c.nivel + 2 <= foram.reduce((t, x) => t + x.nivel, 0) / foram.length ? 1 : .5));
@@ -375,7 +407,7 @@ const R = (() => {
 
   // um traço por carta. bon soma nos atributos; lar vale contra os inimigos daquela masmorra; vinga, com menos da metade da vida
   const TRACOS = {
-    chefes: { nome: 'Caça-chefes', icone: 'caveira', chefe: 20, etq: '+20% em chefe', txt: '+20% de dano contra chefes' },
+    chefes: { nome: 'Caça-chefes', icone: 'caveira', chefe: 20, etq: '+20% em chefe', txt: '+20% de dano contra chefes e elites' },
     escuro: { nome: 'Filho do escuro', icone: 'olho', escuro: 12, etq: '+12% no escuro', txt: '+12% de dano com a chama abaixo de 6' },
     abrealas: { nome: 'Abre-alas', icone: 'espada', abre: 30, etq: '+30% no início', txt: '+30% de dano na primeira rodada de cada luta' },
     guarda: { nome: 'Guarda da chama', icone: 'fogo', fogo: 50, etq: 'Inflamar +50%', txt: 'Inflamado, dá e cura +120% em vez de +70%' },
@@ -390,7 +422,7 @@ const R = (() => {
   };
   const novoTraco = () => sorteia(Object.keys(TRACOS));
   // traço de dano: vale por situação, nunca por masmorra, para servir em qualquer mapa novo
-  const multTraco = (u, x) => { const t = TRACOS[u.traco] || {}; return 1 + (t.chefe && x.tam > 1 ? t.chefe : t.escuro && u.escuro ? t.escuro : t.abre && u.abre ? t.abre : t.vinga && u.vida * 2 < u.max ? t.vinga : 0) / 100; };
+  const multTraco = (u, x) => { const t = TRACOS[u.traco] || {}; return 1 + (t.chefe && (x.tam > 1 || x.elite) ? t.chefe : t.escuro && u.escuro ? t.escuro : t.abre && u.abre ? t.abre : t.vinga && u.vida * 2 < u.max ? t.vinga : 0) / 100; };
   const forcaFogo = u => (u.brasa ? CHAMA.forca + (TRACOS[u.traco]?.fogo || 0) / 100 : 1);
 
   function embaralha(l) {
@@ -550,7 +582,7 @@ const R = (() => {
   const placas = n => ({ t: 'placa', n, v: n }), placa = u => u.st.find(e => e.t === 'placa');
   const uniInimigo = (tipo, prof = 1) => {
     const i = INIMIGOS[tipo], vida = Math.round(i.base.vida * forca(prof));
-    return { prof, id: 'i' + (seq++), tipo, nome: i.nome, lado: 'i', a: { ...i.base, dano: i.base.dano * forca(prof) }, max: vida, vida, tam: i.tam || 1, acoes: i.acoes || 1, poder: forca(prof),
+    return { prof, id: 'i' + (seq++), tipo, nome: i.nome, lado: 'i', a: { ...i.base, dano: i.base.dano * forca(prof) }, max: vida, vida, tam: i.tam || 1, elite: i.elite, acoes: i.acoes || 1, poder: forca(prof),
       skills: i.skills.map(id => ({ ...S[id], nv: 1 })), st: i.placa ? [placas(i.placa)] : [], cd: {}, explode: i.explode, furia: i.furia };
   };
 
@@ -787,9 +819,9 @@ const R = (() => {
   const MISSOES = {
     luta: { g: 0, n: 5, txt: n => `Vença ${n} lutas` },
     abate: { g: 0, n: 15, txt: n => `Derrote ${n} inimigos` },
-    chefe: { g: 1, n: 2, txt: n => `Vença ${n} chefes` },
-    intacto: { g: 1, n: 1, txt: () => 'Vença uma masmorra sem ninguém cair' },
-    classe: { g: 1, n: 1, txt: (n, cl) => `Vença um chefe com ${CLASSES[cl].nome} no time` },
+    chefe: { g: 1, n: 2, txt: n => `Vença ${n} chefes ou elites` },
+    intacto: { g: 1, n: 1, txt: () => 'Vença uma fase sem ninguém cair' },
+    classe: { g: 1, n: 1, txt: (n, cl) => `Vença um chefe ou elite com ${CLASSES[cl].nome} no time` },
     funde: { g: 2, n: 1, txt: () => 'Faça uma fusão', pode: e => e.cartas.some((a, i) => e.cartas.some((b, j) => j > i && a.classe === b.classe)) },
     melhora: { g: 2, n: 2, txt: n => `Acenda ${n} melhorias`, pode: e => NOS.some(n => liberado(e.arvore, n)) },
     recruta: { g: 2, n: 1, txt: () => 'Abra um booster', pode: e => e.cartas.length + BOOSTER <= ROSTER_MAX },
@@ -958,7 +990,7 @@ const R = (() => {
     return g;
   }
 
-  return { LUTAS_DIA, mediaNivel, pontosArena, timeValido, refazArena, montaRival, batalhaArena, pontuaArena, PONTOS, chamaDe, forca, arvoreCheia, custoFogo, alimenta, MARCOS, marcoAtual, marcosProntos, pegaMarco, VALE_MITICA, RELIQUIAS, TROCO, trocaReliquia, ROTAS, rotaDe, fama, PRECO_CARTA, PRECO_BOOSTER, SOBE_BOOSTER, precoBooster, RARIDADES, MITICA, BOOSTER, GARANTIA, UNICOS, abreBooster, sorteiaDescida, VARIA, CHAMA, LUZ, luz, inflama, levanta, podeInflamar, podeLevantar, autoChama, MISSOES, missoesDoDia, progride, pegaMissao, cumprida, textoMissao, ATRIBUTOS, S, CLASSES, INIMIGOS, MASMORRAS, fundo, aberta, XP_PEROLA, usaPerola, trocasDe, trocaSkill, carga, placa, TEMPERA, TEMPERA_MAX, temperas, tempera, RAMOS, NOS, noDe, descreveNo, nivelNo, cheio, XP_FUSAO, bonus, custoNo, liberado, badalos, acende, XP_SKILL, nivelSkill, NIVEL_MAX, xpNivel, DESCANSO, xpReserva, TRACOS, novoTraco, repasse, iguais, ROSTER_MAX,
+  return { LUTAS_DIA, mediaNivel, pontosArena, timeValido, refazArena, montaRival, batalhaArena, pontuaArena, PONTOS, chamaDe, forca, arvoreCheia, custoFogo, alimenta, MARCOS, marcoAtual, marcosProntos, pegaMarco, VALE_MITICA, RELIQUIAS, TROCO, trocaReliquia, ROTAS, rotaDe, fama, PRECO_CARTA, PRECO_BOOSTER, SOBE_BOOSTER, precoBooster, RARIDADES, MITICA, BOOSTER, GARANTIA, UNICOS, abreBooster, fasesDe, vencidas, venceFase, CUSTO_ITEM, sorteiaDescida, VARIA, CHAMA, LUZ, luz, inflama, levanta, podeInflamar, podeLevantar, autoChama, MISSOES, missoesDoDia, progride, pegaMissao, cumprida, textoMissao, ATRIBUTOS, S, CLASSES, INIMIGOS, MASMORRAS, fundo, aberta, XP_PEROLA, usaPerola, trocasDe, trocaSkill, carga, placa, TEMPERA, TEMPERA_MAX, temperas, tempera, RAMOS, NOS, noDe, descreveNo, nivelNo, cheio, XP_FUSAO, bonus, custoNo, liberado, badalos, acende, XP_SKILL, nivelSkill, NIVEL_MAX, xpNivel, DESCANSO, xpReserva, TRACOS, novoTraco, repasse, iguais, ROSTER_MAX,
     novaCarta, formacao, opcoesFusao, funde, ganhaXp, fechaRodada, descansa, SAQUE, PERIGO, folga, perigo, afia, atributos, forcaCura, uniHeroi, uniInimigo, novaBatalha, postos, attr, alvos, podeUsar, emGrupo,
     previsao, usa: comSorte(usa), troca, fimTurno, proximo: comSorte(proximo), decide: comSorte(decide), fim, descreve, rendaPorMin, passaTempo, MIN_DESCANSO, chance, sorteia, NOME_EF };
 })();

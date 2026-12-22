@@ -431,7 +431,7 @@ const DESENHO = {
 };
 
 const SPR = {}, BRANCO = {};
-const ESPELHADOS = ['esqueleto', 'arqueiro', 'cultista', 'rato', 'goblin', 'coveiro'];
+const ESPELHADOS = ['esqueleto', 'arqueiro', 'cultista', 'rato', 'goblin', 'coveiro', 'capitao', 'velador'];
 // Heróis únicos: o desenho da classe com outros materiais (troca a paleta M só durante o desenho) e um adereço próprio
 const GELO = ['#1c4a6a', '#4a9ac8', '#a0e0f8', '#ffffff'], PRATA = ['#3a3f58', '#7a84a8', '#bcc6e0', '#ffffff'], BRASA = ['#5a1410', '#c03a1a', '#f58a2a', '#ffe07a'], NEVE = ['#5a6078', '#98a2bc', '#d4dcea', '#ffffff'];
 const cabeca = (pose, x, y) => { const b = corpo(pose); return [b.incl + 2 + b.cab + x, b.dy + y]; };
@@ -453,6 +453,14 @@ for (const id in ARTE_UNICO) {
   const [base, troca, extra] = ARTE_UNICO[id];
   DESENHO[id] = (t, pose) => { const antes = { ...M }; Object.assign(M, troca); try { DESENHO[base](t, pose); } finally { Object.assign(M, antes); } extra(t, pose); };
 }
+// Elites: o desenho de um inimigo comum, maior e tingido. [base, cor]
+const ELITES = { capitao: ['esqueleto', '#d8402c'], velador: ['cultista', '#ffb020'] }, ELITE_ESC = 1.25;
+function tinge(im, cor, w = im.width, h = im.height, e = 1, px = 0, py = 0) { // (px, py): ponto que fica parado ao aumentar
+  const c = novoCanvas(w, h), g = c.getContext('2d'), k = w / im.width, poe = () => g.drawImage(im, px * k * (1 - e), py * k * (1 - e), w * e, h * e);
+  g.imageSmoothingEnabled = false; poe();
+  if (cor) { g.globalCompositeOperation = 'color'; g.globalAlpha = .55; g.fillStyle = cor; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'screen'; g.globalAlpha = .22; g.fillRect(0, 0, w, h); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; poe(); }
+  return c;
+}
 function montaSprites() {
   for (const tipo in DESENHO) {
     SPR[tipo] = {}; BRANCO[tipo] = {};
@@ -463,6 +471,10 @@ function montaSprites() {
       const c = SPR[tipo][p] = t.canvas(inv), b = BRANCO[tipo][p] = novoCanvas(CEL.w, CEL.h), g = b.getContext('2d');
       g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff4dc'; g.fillRect(0, 0, CEL.w, CEL.h);
     }
+  }
+  for (const id in ELITES) {
+    const [base, cor] = ELITES[id], f = (im, k) => tinge(im, k, CEL.w * 2, CEL.h * 2, ELITE_ESC, CEL.w - 1 - PE.x, PE.y); SPR[id] = {}; BRANCO[id] = {};
+    for (const p of POSES) { SPR[id][p] = f(SPR[base][p], cor); BRANCO[id][p] = f(BRANCO[base][p]); }
   }
   for (const t in VISUAIS) for (const v in VISUAIS[t]) { SPR[v] = { ...SPR[t] }; BRANCO[v] = { ...BRANCO[t] }; } // se a arte final não carregar, fica o desenho da classe
 }
@@ -492,10 +504,14 @@ const origem = (tipo, x, y) => [Math.round(x - (ESPELHADOS.includes(tipo) ? CEL.
 const _ret = {};
 function retrato(tipo) {
   if (_ret[tipo]) return _ret[tipo];
+  if (ELITES[tipo]) return _ret[tipo] = tinge(recorta(ELITES[tipo][0]), ELITES[tipo][1]).toDataURL();
   if (ARTE[tipo] && SPR[tipo].idle0.width > CEL.w) { const c = novoCanvas(72, 72); c.getContext('2d').drawImage(SPR[tipo].idle0, -60, -45); return _ret[tipo] = c.toDataURL(); }
+  return _ret[tipo] = recorta(tipo).toDataURL();
+}
+function recorta(tipo) {
   const c = novoCanvas(36, 36), g = c.getContext('2d'), inv = ESPELHADOS.includes(tipo), y = { coveiro: 8, rato: 60, guerreiro: 23, cacador: 23, alquimista: 25, arcanista: 17, goblin: 40, sapo: 56, fatuo: 37, afogado: 22, bruxa: 24, rainha: 2, livro: 34, automato: 18, prisma: 34, aprendiz: 24, astronomo: 4, salamandra: 46, carvao: 48, escoria: 14, ferreiro: 24, rei: 0, bastiao: 20, noturna: 18, aurea: 19, alvor: 13, geada: 17, cinza: 22 }[tipo] ?? 24;
   g.drawImage(SPR[tipo].idle0, inv ? CEL.w - 1 - PE.x - ({ coveiro: 32, rato: 30, sapo: 28, fatuo: 19, bruxa: 27, rainha: 31, livro: 22, automato: 22, prisma: 18, aprendiz: 22, astronomo: 32, salamandra: 38, carvao: 18, escoria: 24, ferreiro: 26, rei: 26 }[tipo] ?? 20) : PE.x - 17, y, 36, 36, 0, 0, 36, 36);
-  return _ret[tipo] = c.toDataURL();
+  return c;
 }
 
 // ---------- ícones 12x12 ----------
@@ -521,6 +537,9 @@ const ICONES = {
   raio: '......yyy.../.....yyy..../....yyy...../...yyy....../..yyyyyy..../....#yy...../...#yy....../...yy......./..yy......../..y........./.y........../............',
   olho: '............/............/...pppppp.../..p######p../.p##PPPP##p./p##PP..PP##p/p##PP..PP##p/.p##PPPP##p./..p######p../...pppppp.../............/...p.pp.p...',
   mao: '...p.p.p..../..p#p#p#p.../..p#p#p#p.../..p#p#p#p.p./..p#####pp#p/..p#######p./..p##PP##p../..p#PPPP#p../...p#PP#p.../....p##p..../.....pp...../............',
+  vela: '.....r....../.....rr...../....rYr...../....rYYr..../.....Yy...../....####..../....###+..../....###+..../....###+..../....###+..../..--####--../...------...',
+  carta: '...######.../...#++++#.../...#+yy+#.../...#yyyy#.../...#+yy+#.../...#+rr+#.../...#rrrr#.../...#rrrr#.../...#rrrr#.../...#++++#.../...######.../............',
+  porta: '....####..../..##++++##../.##+----+##./.#+------+#./#+--------+#/#+--------+#/#+--------+#/#+------y-+#/#+--------+#/#+--------+#/#+--------+#/############',
   badalo: '.....##...../....#++#..../....#++#..../.....yy...../.....yY...../.....yY...../.....yY...../....yyYY..../...y#yyYY.../...yyyyYY.../....yYYY..../............',
   estrela: '.....##...../.....#y...../....#yy#..../....#yyY..../####yyyY####/.#yyyyyyyYY./..#yyyyyYY../...#yyyYY.../...#yyyYY.../..#yyY#yYY../..#yY..#YY../.##......##.',
   brasa: '............/.y...rr...y./.yy..rr..yy./.yYy.yy.yYy./.yYyyYYyyYy./.yyYrrrrYyy./.yYrryyrrYy./.yYrryyrrYy./.yyYrrrrYyy./.YYYYYYYYYY./............/............',
