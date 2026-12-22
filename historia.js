@@ -80,12 +80,12 @@ const HISTORIA = (() => {
     tumulo: { onde: 'cripta', q: [['Uma família inteira. Mãos pequenas cavaram aqui. Nenhum sino tocou.', c => masmorra(c, () => { time(c); tumulos(c); })]] },
     cripta1: { onde: 'cripta', q: [
       ['Um badalo de volta. O sino toca para quem partiu poder descansar.', c => { masmorra(c, () => { time(c); chefe(c, 'coveiro'); }); reliquia(c, 'badalo'); }, 'sino'],
-      ['Os mortos acordaram antes. Ele calou os sinos para ninguém vir ver.', c => masmorra(c, () => { [.62, .76, .9].forEach((x, i) => chefe(c, 'esqueleto', respira(c, i), c.W * x, { cor: '#6f86b8', alfa: fase(c.s, .3 + i * .4, .5) })); chefe(c, 'coveiro', respira(c), c.W * .4); })],
+      ['Os mortos acordaram antes. Ele calou os sinos e enterrou quem veio ver.', c => masmorra(c, () => { [.62, .76, .9].forEach((x, i) => chefe(c, 'esqueleto', respira(c, i), c.W * x, { cor: '#6f86b8', alfa: fase(c.s, .3 + i * .4, .5) })); chefe(c, 'coveiro', respira(c), c.W * .4); })],
       ['Tudo começou na noite em que a lua rachou.', c => estrada(c, .74, () => quebraLua(c, Math.round(c.W / 2), 62, 3, fase(c.s, .8, 1.4)), 1), 'gelo'],
     ] },
     cripta2: { onde: 'cripta', q: [['O Coveiro fugiu para o fundo com os outros badalos.', c => { const x = c.W * .6 + c.s * 26; masmorra(c, () => { time(c); if (x < c.W + 50) chefe(c, 'coveiro', 'anda' + (Math.floor(c.T * 8) % 4), x, { vira: 1 }); }); }]] },
     pantano1: { onde: 'pantano', q: [
-      ['Um caco de lua, ainda morno. Era ele que aquecia os filhotes dela.', c => { masmorra(c, () => { time(c); chefe(c, 'rainha'); }); reliquia(c, 'perola'); }, 'luz'],
+      ['Um caco de lua, ainda morno. Ela afogou uma vila para guardar esse calor.', c => { masmorra(c, () => { time(c); chefe(c, 'rainha'); }); reliquia(c, 'perola'); }, 'luz'],
       ['A caravana deixa uma brasa no ninho.', c => { const x = c.W * .7; masmorra(c, () => { time(c); chefe(c, 'sapo', respira(c, 1), x + 38); chefe(c, 'sapo', respira(c), x - 32, { vira: 1 }); }); brilho(c, '#8a4a1c', 64, x, PES - 10); chama(c.g, Math.round(x), PES + 2, c.T, 12); }, 'fogo'],
     ] },
     pantano2: { onde: 'pantano', q: [['A lua não rachou sozinha. Alguém parou o céu.', c => estrada(c, .74, () => { // as estrelas correm e, de repente, param

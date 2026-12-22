@@ -87,18 +87,18 @@ const R = (() => {
     e_sufoca: { nome: 'Abraço do Fundo', fx: 'trevas', de: '12', em: '12', alvo: 'inimigo', mult: .6, recarga: 2, ef: [{ t: 'atordoa', n: 1, ch: 85 }] },
     e_miasma: { nome: 'Miasma', fx: 'veneno', de: '234', em: '1234', alvo: 'inimigo', area: 1, mult: .25, recarga: 2, ef: [{ t: 'veneno', v: 1, n: 3, ch: 95 }] },
     e_praga: { nome: 'Praga da Lua', fx: 'trevas', de: '1234', em: '1234', alvo: 'inimigo', mult: .8, ef: [{ t: 'buff', stat: 'resist', v: -20, n: 3, ch: 110 }] },
-    e_caldo: { nome: 'Caldo de Raiz', fx: 'veneno', de: '234', alvo: 'aliado', cura: 7, recarga: 2 },
+    e_caldo: { nome: 'Seiva Negra', fx: 'veneno', de: '234', alvo: 'aliado', cura: 7, recarga: 2 },
     e_engole: { nome: 'Engolir', fx: 'trevas', de: '12', em: '12', alvo: 'inimigo', mult: 1, dreno: .6, recarga: 2, ef: [{ t: 'atordoa', n: 1, ch: 95 }] },
-    e_salto: { nome: 'Salto Pesado', fx: 'impacto', de: '12', em: '12', alvo: 'inimigo', area: 1, mult: .65 },
+    e_salto: { nome: 'Esmagar no Lodo', fx: 'impacto', de: '12', em: '12', alvo: 'inimigo', area: 1, mult: .65 },
     e_vomito: { nome: 'Chuva de Lodo', fx: 'veneno', de: '1234', em: '1234', alvo: 'inimigo', area: 1, mult: .3, recarga: 2, ef: [{ t: 'veneno', v: 1, n: 3, ch: 100 }] },
-    e_ninhada: { nome: 'Ninhada', fx: 'veneno', de: '1234', alvo: 'proprio', invoca: 'sapo', recarga: 4 },
+    e_ninhada: { nome: 'Filhos do Lodo', fx: 'veneno', de: '1234', alvo: 'proprio', invoca: 'sapo', recarga: 4 },
     e_puxa: { nome: 'Puxar para o Fundo', fx: 'trevas', de: '12', em: '12', alvo: 'inimigo', mult: .9, dreno: .5, recarga: 2, ef: [{ t: 'atordoa', n: 1, ch: 90 }] },
     // Torre: carrega = [golpe, ações até soltar]; atordoar antes disso cancela. apaga = tira os bônus do alvo
-    e_dentada: { nome: 'Dentada de Papel', fx: 'corte', de: '1234', em: '1234', alvo: 'inimigo', mult: .8, ef: [{ t: 'sangra', v: 1, n: 3, ch: 95 }] },
+    e_dentada: { nome: 'Páginas Famintas', fx: 'corte', de: '1234', em: '1234', alvo: 'inimigo', mult: .8, ef: [{ t: 'sangra', v: 1, n: 3, ch: 95 }] },
     e_paginas: { nome: 'Páginas Cortantes', fx: 'corte', de: '1234', em: '123', alvo: 'inimigo', area: 1, mult: .35, recarga: 2 },
     e_punho: { nome: 'Punho de Engrenagem', fx: 'impacto', de: '1234', em: '12', alvo: 'inimigo', mult: .9 },
     e_corda: { nome: 'Dar Corda', fx: 'escudo', de: '1234', alvo: 'proprio', carrega: ['e_vapor', 1], recarga: 2 },
-    e_vapor: { nome: 'Soco a Vapor', fx: 'fogo', de: '1234', em: '12', alvo: 'inimigo', mult: 2 },
+    e_vapor: { nome: 'Martelo de Vapor', fx: 'fogo', de: '1234', em: '12', alvo: 'inimigo', mult: 2 },
     e_raioluz: { nome: 'Raio Partido', fx: 'gelo', de: '1234', em: '234', alvo: 'inimigo', mult: .85, ef: [{ t: 'buff', stat: 'precisao', v: -10, n: 2, ch: 95 }] },
     e_refrata: { nome: 'Casca de Luz', fx: 'escudo', de: '1234', alvo: 'grupo', recarga: 3, ef: [{ t: 'buff', stat: 'defesa', v: 25, n: 2 }] },
     e_estrela: { nome: 'Estrela Cadente', fx: 'fogo', de: '1234', em: '234', alvo: 'inimigo', mult: .85, ef: [{ t: 'queima', v: 1, n: 3, ch: 95 }] },
@@ -110,7 +110,7 @@ const R = (() => {
     e_prismas: { nome: 'Lapidar Cristal', fx: 'escudo', de: '1234', alvo: 'proprio', invoca: 'prisma', recarga: 4 },
     // Fornalha: forja = placas que o alvo ganha
     e_lambida: { nome: 'Língua de Fogo', fx: 'fogo', de: '1234', em: '234', alvo: 'inimigo', mult: .8, ef: [{ t: 'queima', v: 1, n: 3, ch: 100 }] },
-    e_rabada: { nome: 'Rabada', fx: 'impacto', de: '1234', em: '12', alvo: 'inimigo', area: 1, mult: .55, recarga: 2 },
+    e_rabada: { nome: 'Cauda em Brasa', fx: 'impacto', de: '1234', em: '12', alvo: 'inimigo', area: 1, mult: .55, recarga: 2 },
     e_brasada: { nome: 'Punhado de Brasa', fx: 'fogo', de: '1234', em: '1234', alvo: 'inimigo', mult: .8 },
     e_esmaga: { nome: 'Esmagar', fx: 'impacto', de: '1234', em: '12', alvo: 'inimigo', mult: 1.05 },
     e_respingo: { nome: 'Respingo de Escória', fx: 'fogo', de: '1234', em: '1234', alvo: 'inimigo', area: 1, mult: .35, recarga: 2 },
@@ -154,7 +154,7 @@ const R = (() => {
     afogado: { nome: 'Afogado', skills: ['e_ancora', 'e_sufoca'], base: { vida: 61, dano: 16.1, defesa: 45, critico: 5, esquiva: 0, resist: 10, precisao: 88, veloc: 1 } },
     bruxa: { nome: 'Bruxa do Brejo', skills: ['e_miasma', 'e_praga', 'e_caldo'], base: { vida: 46, dano: 14, defesa: 0, critico: 5, esquiva: 10, resist: 35, precisao: 94, veloc: 6 } },
     sineiro: { nome: 'Sineiro Afogado', elite: 1, acoes: 2, skills: ['e_ancora', 'e_puxa'], base: { vida: 135, dano: 14, defesa: 30, critico: 5, esquiva: 0, resist: 35, precisao: 92, veloc: 4 } },
-    filhote: { nome: 'Filhote Mais Velho', elite: 1, acoes: 2, skills: ['e_lingua', 'e_salto', 'e_ninhada'], base: { vida: 108, dano: 10.2, defesa: 5, critico: 5, esquiva: 4, resist: 35, precisao: 92, veloc: 6 } },
+    filhote: { nome: 'Primogênito do Lodo', elite: 1, acoes: 2, skills: ['e_lingua', 'e_salto', 'e_ninhada'], base: { vida: 108, dano: 10.2, defesa: 5, critico: 5, esquiva: 4, resist: 35, precisao: 92, veloc: 6 } },
     rainha: { nome: 'A Rainha', tam: 2, acoes: 2, skills: ['e_engole', 'e_salto', 'e_vomito', 'e_ninhada'], base: { vida: 130, dano: 9.2, defesa: 5, critico: 5, esquiva: 0, resist: 45, precisao: 92, veloc: 5 } },
     // Torre: livro desvia e sangra, autômato prepara um soco enorme, prisma protege todos, aprendiz apaga bônus
     livro: { nome: 'Grimório Faminto', skills: ['e_dentada', 'e_paginas'], base: { vida: 54, dano: 18.9, defesa: 0, critico: 10, esquiva: 15, resist: 15, precisao: 94, veloc: 8 } },
@@ -173,7 +173,7 @@ const R = (() => {
   const MASMORRAS = {
     cripta: {
       nome: 'Cripta dos Sinos Mudos', intro: 'O Coveiro arrancou os badalos dos sinos. Ninguém sabe por quê.',
-      chefe: ['Coveiro dos Sinos', 'Ele cava mais rápido do que você enterra'], vitoria: 'Um badalo de volta', derrota: 'Derrota na cripta', saque: 1, forca: 55.5,
+      chefe: ['Coveiro dos Sinos', 'A sua cova já está aberta'], vitoria: 'Um badalo de volta', derrota: 'Derrota na cripta', saque: 1, forca: 55.5,
       // fases antes do chefe. salas: número = luta (0 fácil a 2 difícil, de passos e VARIA). forca: quanto a fase pesa no selo de perigo, medido em simulação
       fases: [
         { nome: 'O Portão', tipo: 'chegar', salas: [0, 'evento', 1, 'fogueira', 1], forca: .68, premio: { cartas: 1 } },
@@ -194,7 +194,7 @@ const R = (() => {
     // abre ao vencer a cripta na profundidade 2; aqui o prêmio é pérola (XP de habilidade), não badalo nem carta
     pantano: {
       nome: 'Pântano da Lua Torta', intro: 'A lua caiu torta sobre o brejo, e a Rainha do Lodo engoliu os pedaços. Tudo aqui tem veneno.', abre: ['cripta', 2],
-      chefe: ['Rainha do Lodo', 'Ela engoliu a lua. Você cabe inteiro'], vitoria: 'Um caco de lua', derrota: 'Derrota no brejo', saque: 1.5, forca: 85, perola: 1,
+      chefe: ['Rainha do Lodo', 'Quem ela chama não volta da água'], vitoria: 'Um caco de lua', derrota: 'Derrota no brejo', saque: 1.5, forca: 85, perola: 1,
       fases: [
         { nome: 'Canoas Encalhadas', tipo: 'chegar', salas: [0, 'evento', 1, 'fogueira', 1], forca: .75, premio: { cartas: 1 } },
         { nome: 'Vila Afundada', tipo: 'elite', salas: [1, 'evento', 1, 'fogueira', 'elite'], elite: ['sineiro', 'sapo', 'fatuo'], forca: .91, premio: { perolas: 1 } },
@@ -214,7 +214,7 @@ const R = (() => {
     // abre ao vencer o pântano na profundidade 2; o prêmio é fragmento de estrela (troca uma habilidade)
     torre: {
       nome: 'Torre do Astrônomo', intro: 'Ele parou o céu para que o último dia nunca chegue. Quando um inimigo preparar um golpe, atordoe ou se proteja.', abre: ['pantano', 3],
-      chefe: ['O Astrônomo', 'Ele já calculou o dia da sua queda'], vitoria: 'O céu andou uma hora', derrota: 'Derrota na torre', saque: 2, forca: 119, estrela: 1,
+      chefe: ['O Astrônomo', 'Ele sabe o dia da sua morte. É hoje'], vitoria: 'O céu andou uma hora', derrota: 'Derrota na torre', saque: 2, forca: 119, estrela: 1,
       passos: [
         { t: 'luta', grupo: ['livro', 'livro', 'prisma'] },
         { t: 'evento', id: 'luneta' },
