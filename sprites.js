@@ -483,7 +483,8 @@ const QUADROS_ARTE = [...POSES.slice(0, 6), 'ataque', 'skill', 'hit', 'esquiva']
 async function carregaArte() {
   await Promise.all(Object.entries(ARTE).map(async ([tipo, src]) => {
     const im = new Image(); im.src = src; await im.decode();
-    const corta = i => { const c = novoCanvas(CEL.w * 2, CEL.h * 2); c.getContext('2d').drawImage(im, -i * c.width, 0); return c; };
+    const so = im.width < CEL.w * 6; // chefe com um desenho só: quadro 0 parado, quadro 1 respirando, e o resto quem faz é o movimento
+    const corta = i => { if (so && i > 1) i = 0; const c = novoCanvas(CEL.w * 2, CEL.h * 2); c.getContext('2d').drawImage(im, -i * c.width, 0); return c; };
     QUADROS_ARTE.forEach((p, i) => {
       const c = SPR[tipo][p] = corta(i), b = BRANCO[tipo][p] = novoCanvas(c.width, c.height), g = b.getContext('2d');
       g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff4dc'; g.fillRect(0, 0, c.width, c.height);
@@ -498,11 +499,11 @@ const poeSprite = (g, im, x, y) => g.drawImage(im, x, y, CEL.w, CEL.h);
 const origem = (tipo, x, y) => [Math.round(x - (ESPELHADOS.includes(tipo) ? CEL.w - 1 - PE.x : PE.x)), Math.round(y - PE.y)];
 
 // Recorte do busto para cartas e retratos
-const _ret = {};
+const _ret = {}, ROSTO = { rainha: [72, 2], astronomo: [70, 14] };
 function retrato(tipo) {
   if (_ret[tipo]) return _ret[tipo];
   if (ELITES[tipo]) return _ret[tipo] = tinge(recorta(ELITES[tipo][0]), ELITES[tipo][1]).toDataURL();
-  if (ARTE[tipo] && SPR[tipo].idle0.width > CEL.w) { const c = novoCanvas(72, 72); c.getContext('2d').drawImage(SPR[tipo].idle0, -60, -45); return _ret[tipo] = c.toDataURL(); }
+  if (ARTE[tipo] && SPR[tipo].idle0.width > CEL.w) { const c = novoCanvas(72, 72), [x, y] = ROSTO[tipo] || [60, 45]; c.getContext('2d').drawImage(SPR[tipo].idle0, -x, -y); return _ret[tipo] = c.toDataURL(); }
   return _ret[tipo] = recorta(tipo).toDataURL();
 }
 function recorta(tipo) {

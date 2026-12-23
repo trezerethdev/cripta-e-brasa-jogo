@@ -564,13 +564,15 @@ function primeiroPlano() {
 }
 // todo dano põe a pose de golpe levado, também o de veneno no começo do turno: quem mostra o dano chama isto no fim
 const endireita = () => { for (const x of cena.us) { if (x.vida > 0) x.pose = null; x.av = 0; } };
+const soParado = u => u.tam > 1 && !!ARTE[u.tipo]; // chefe com um desenho só: o avanço e o recuo são maiores, porque o corpo não muda
+const AURA = { rainha: ['#c8b45a', 66], astronomo: ['#6a4ac8', 80] };
 async function golpe(u, s, alvo) {
   const d = u.lado === 'h' ? 1 : -1, lista = (R.emGrupo(s) ? R.alvos(luta, u, s) : [alvo]).sort((a, b) => (a.x - b.x) * d), entra = 150;
-  faixaGolpe(u, s); u.pose = s.mult ? 'ataque' : 'skill'; u.av = s.mult ? -5 : 0;
+  faixaGolpe(u, s); u.pose = s.mult ? 'ataque' : 'skill'; u.av = s.mult ? (soParado(u) ? -14 : -5) : 0;
   cena.perto = { us: [u, ...lista.filter(x => x !== u)], t0: T, fx: s.fx };
   const gravado = Som.golpe(s.id, (entra + 90) / ritmo_() / 1000 + .045); if (!gravado) Som.toca('avanca');
   await espera(entra);
-  u.av = s.mult ? 19 : 3; if (!gravado) Som.toca(s.fx);
+  u.av = s.mult ? (soParado(u) ? 34 : 19) : 3; if (!gravado) Som.toca(s.fx);
   for (const x of lista) cena.fx.push({ t: s.fx, x: x.x, u: x, t0: T, inv: u.lado === 'i' });
   await espera(90);
   const ev = R.usa(luta, u, s, alvo), dor = ev.filter(e => e.t === 'dano' && !e.dot), crit = dor.some(e => e.crit);
@@ -617,7 +619,7 @@ async function mostra(ev) {
     if (e.t === 'efeito' && e.e.t === 'carga' && (E.visu.carga || 0) < 3) { E.visu.carga = (E.visu.carga || 0) + 1; aviso(`${e.u.nome} prepara um golpe enorme: atordoe ou proteja o grupo`); }
     if (e.u.st.some(q => q.t === 'placa') && !E.visu.placa) { E.visu.placa = 1; aviso('Placas cortam o dano pela metade. Gelo e impacto quebram duas por golpe'); }
     const u = e.u, y = (u.tam > 1 ? 34 : 60) + (alto[u.id] = (alto[u.id] ?? -11) + 11);
-    if (e.t === 'dano') { u.pose = 'hit'; u.flash = T; if (noPerto(u)) u.av = u.tam > 1 ? -7 : -20; cena.treme = e.crit ? 7 : e.dot ? 1.5 : 3.5; num_(u, y, e.crit ? `${e.v}!` : e.v, e.dot ? COR_EF[e.dot] : e.crit ? '#ffd35a' : '#ffffff', e.crit ? 'crit' : ''); if (e.crit) Som.toca('critico'); else if (e.dot) Som.toca('veneno'); }
+    if (e.t === 'dano') { u.pose = 'hit'; u.flash = T; if (noPerto(u)) u.av = soParado(u) ? -18 : u.tam > 1 ? -7 : -20; cena.treme = e.crit ? 7 : e.dot ? 1.5 : 3.5; num_(u, y, e.crit ? `${e.v}!` : e.v, e.dot ? COR_EF[e.dot] : e.crit ? '#ffd35a' : '#ffffff', e.crit ? 'crit' : ''); if (e.crit) Som.toca('critico'); else if (e.dot) Som.toca('veneno'); }
     else if (e.t === 'erra') { u.esq = T; if (SPR[vis(u)].esquiva) u.pose = 'esquiva'; u.av = u.tam > 1 ? -12 : -26; num_(u, y, 'Esquivou', '#e8eef0', 'peq'); Som.toca('erra'); }
     else if (e.t === 'cura') { if (e.v) num_(u, y, `+${e.v}`, '#8ccf5a'); }
     else if (e.t === 'resiste') num_(u, y, 'Resistiu', '#b9c4d0', 'peq');
@@ -706,6 +708,7 @@ function unidade(u, fora) {
   if (tomba) { g.save(); g.translate(x, PES); g.rotate(-tomba * d); g.translate(-x, -PES); }
   pinta_(vis(u), pose, x + tremor, PES - Math.round(salto) + (u.caiu ? Math.round(morto * 14) : 0), { alfa, branco: u.flash && T - u.flash < .09 });
   if (tomba) g.restore();
+  if (u.pose === 'skill' && AURA[u.tipo] && soParado(u)) { g.globalCompositeOperation = 'lighter'; poeLuz(g, AURA[u.tipo][0], 34 + Math.round(Math.sin(T * 9) * 4), x + (u.tipo === 'astronomo' ? -16 : 0), PES - AURA[u.tipo][1]); g.globalCompositeOperation = 'source-over'; } // a lua ou a esfera se acende
   if (vira) g.restore();
   if (u.caiu) return;
   if (u.tipo === 'rei' && u.furia === 0) for (const [a, b, n] of [[-24, 0, 16], [-15, 1, 10], [18, 1, 12], [27, 0, 17], [2, -84, 15]]) chama(g, Math.round(x + a), PES + b, T + a, n); // fúria
