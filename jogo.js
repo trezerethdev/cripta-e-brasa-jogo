@@ -133,8 +133,8 @@ function telaEstrada() {
   const r = R.rendaPorMin(E), fora = E.cartas.filter(c => c.fora).length;
   $('#topo').innerHTML = `${recursos()}<button class="rota-b" data-a="rotas">${img(icone(R.rotaDe(E).icone))}<span>Rota<small>${txtRenda(r)}</small></span></button><span class="meio"></span><button data-a="ajuda" aria-label="Ver o tutorial">?</button><button data-a="save">Save</button><button data-a="som" aria-label="Som">${img(icone(E.som ? 'som' : 'mudo'))}</button>`;
   diaNovo(); const prontas = missoesProntas() + R.marcosProntos(E).length;
-  const podeFundir = E.cartas.some((a, i) => E.cartas.some((b, j) => j > i && a.classe === b.classe));
-  $('#base').innerHTML = `<nav class="menu"><button data-a="herois">${img(icone('espada'))}Heróis${fora ? `<i class="selo" style="font-style:normal">${fora}</i>` : ''}</button><button data-a="fusao">${img(icone('fogo'))}Fusão${podeFundir ? '<i class="selo" style="font-style:normal">!</i>' : ''}</button><button data-a="taverna">${img(icone('grito'))}Recrutar</button><button data-a="melhorias">${img(icone('martelo'))}Melhorias</button><button data-a="missoes">${img(icone('missao'))}Missões${prontas ? `<i class="selo" style="font-style:normal">${prontas}</i>` : ''}</button><button class="forte" data-a="mapa">Abrir mapa</button></nav>`;
+  const podeFundir = E.cartas.length + R.BOOSTER > R.ROSTER_MAX || E.cartas.some(c => melhorPar(c) === 3); // só quando vale a pena olhar: par perfeito ou caravana cheia
+  $('#base').innerHTML = `<nav class="menu"><button data-a="herois">${img(icone('espada'))}Heróis${fora ? `<i class="selo mal" style="font-style:normal">${fora}</i>` : ''}</button><button data-a="fusao">${img(icone('fogo'))}Fusão${podeFundir ? '<i class="selo" style="font-style:normal">!</i>' : ''}</button><button data-a="taverna">${img(icone('grito'))}Recrutar</button><button data-a="melhorias">${img(icone('martelo'))}Melhorias</button><button data-a="missoes">${img(icone('missao'))}Missões${prontas ? `<i class="selo" style="font-style:normal">${prontas}</i>` : ''}</button><button class="forte" data-a="mapa">Abrir mapa</button></nav>`;
   if (E.desc) janelaRetoma();
 }
 
@@ -171,8 +171,8 @@ function janelaPreparo() {
   const f = fs[fase], apto = timeApto(), risco = onde === 'cripta' && !feitas ? 0 : prof;
   janela(`<div class="cx media"><div class="cab"><h2>${m.nome}</h2>${apto.length ? selo(R.perigo(apto, B, onde, risco, 1, fase)) : ''}<button data-a="fecha">Fechar</button></div>
     ${fs.length > 1 ? `<div class="fases">${fs.map((q, i) => `<button data-a="fase" data-v="${i}" class="${i === fase ? 'sel' : ''} ${i < feitas ? 'ok' : ''} ${q.tipo}" ${i > feitas ? 'disabled' : ''} aria-label="Fase ${i + 1}: ${q.nome}">${img(rostoFase(onde, q))}<b>${i + 1}</b></button>`).join('<i></i>')}</div><p class="obj"><b>${f.nome}</b> ${objetivo(f)[1]}<span class="chs">${f.premio ? fase < feitas ? '' : premioFase(f.premio) : onde !== 'cripta' ? chip(['perola', 'estrela', 'brasa'].find(k => m[k]), prof === max ? '+2' : '+1', 'forte') : chip('carta', `+${B.relicario ? 2 : 1}`, 'forte') + (prof === max ? chip('badalo', '+1', 'forte') : '')}</span></p>` : `<p>${m.intro}</p>`}
-    <div class="time">${[3, 2, 1, 0].map(i => { const c = carta(E.time[i]); return c ? `<div class="${c.fora ? 'fora' : ''}">${img(retrato(vis(c)))}${c.nome}<br>${c.fora || c.descansado ? `<em class="${c.fora ? '' : 'ok'}">${c.fora ? c.motivo : 'Descansado'}</em>` : `Nível ${c.nivel}`}</div>` : '<div><br><br>Vazio</div>'; }).join('')}</div>
-    <div class="centro">${fs.length > 1 && max < 2 ? '' : `<button data-a="prof" data-v="-1" ${prof <= 1 ? 'disabled' : ''} aria-label="Menos profundo">–</button><b>Profundidade ${prof}</b><button data-a="prof" data-v="1" ${prof >= max ? 'disabled' : ''} aria-label="Mais profundo">+</button>`}<button data-a="herois">Trocar time</button><button class="forte" data-a="entra" ${apto.length ? '' : 'disabled'}>Entrar com ${apto.length}</button></div>
+    <div class="time">${[3, 2, 1, 0].map(i => { const c = carta(E.time[i]); return c ? `<button class="${c.fora ? 'fora' : ''}" data-a="herois" data-v="${c.id}" aria-label="Ver ou trocar ${c.nome}">${img(retrato(vis(c)))}${c.nome}<br>${c.fora || c.descansado ? `<em class="${c.fora ? '' : 'ok'}">${c.fora ? c.motivo : 'Descansado'}</em>` : `Nível ${c.nivel}`}</button>` : '<button data-a="herois" data-v="1" aria-label="Escolher um herói"><i class="vaga">+</i>Vazio</button>'; }).join('')}</div>
+    <div class="centro">${fs.length > 1 && max < 2 ? '' : `<button data-a="prof" data-v="-1" ${prof <= 1 ? 'disabled' : ''} aria-label="Menos profundo">–</button><b>Profundidade ${prof}</b><button data-a="prof" data-v="1" ${prof >= max ? 'disabled' : ''} aria-label="Mais profundo">+</button>`}<button data-a="herois" data-v="1">Trocar time</button><button class="forte" data-a="entra" ${apto.length ? '' : 'disabled'}>Entrar com ${apto.length}</button></div>
     ${fs.length > 1 ? '' : `<p class="premio">${m.perola ? `${img(icone('perola'))} Vencer rende uma pérola: +${R.XP_PEROLA} de XP para uma habilidade` : m.brasa ? `${img(icone('brasa'))} Vencer rende uma brasa real: aumenta um atributo de um herói para sempre` : m.estrela ? `${img(icone('estrela'))} Vencer rende um fragmento de estrela: troca uma habilidade por outra` : `${img(icone('badalo'))} Vencer rende uma carta, e um badalo na profundidade mais funda`}</p>`}</div>`);
 }
 
@@ -180,9 +180,11 @@ function janelaPreparo() {
 function janela(html) { const j = $('#janela'); j.innerHTML = html; j.hidden = false; }
 let aberta = null, sel = null, sel2 = null, picks = [], tracoFica = null;
 const rolagem = (fn, todas) => { const y = [...document.querySelectorAll('#janela .rola')].map(r => r.scrollTop); fn(); [...document.querySelectorAll('#janela .rola')].forEach((r, i) => { if (!i || todas) r.scrollTop = y[i] || 0; }); };
-function htmlCarta(c, cls = '', acao = 'sel', ig) {
-  const p = E.time.indexOf(c.id);
-  return `<button class="carta rar${c.rar || 0} ${cls}" style="--k:${R.CLASSES[c.classe].cor}" data-a="${acao}" data-v="${c.id}"><span class="r">${img(retrato(vis(c)), R.CLASSES[c.classe].nome)}</span><span class="nv">Nv ${c.nivel}</span>${ig != null ? `<span class="ps ig">${ig} ${ig === 1 ? 'igual' : 'iguais'}</span>` : p >= 0 ? '<span class="ps">Time</span>' : ''}${c.fora ? `<span class="st">${c.motivo}</span>` : `${c.descansado ? '<span class="st desc">Descansado</span>' : ''}<span class="tr">${tracoDe(c).etq}</span>`}<b>${c.nome}</b><span class="sks">${c.skills.map(s => `<i>${img(icone(R.S[s.id].icone))}${R.nivelSkill(s.xp)}</i>`).join('')}</span></button>`;
+// peça pequena de herói, igual em todas as telas: retrato, cor da classe, raridade, nível e ferida. O resto fica no detalhe
+function htmlPeca(c, cls = '', acao = 'sel', ig = 0) {
+  const time = E.time.includes(c.id), nao = cls.includes('nao');
+  const fala = [c.nome, R.CLASSES[c.classe].nome, `nível ${c.nivel}`, c.rar ? R.RARIDADES[c.rar].nome : '', time ? 'no time' : '', c.fora ? c.motivo : c.descansado ? 'descansado' : '', ig ? `${ig} ${ig === 1 ? 'habilidade igual' : 'habilidades iguais'}` : ''].filter(Boolean).join(', ');
+  return `<button class="peca rar${c.rar || 0} ${time ? 'time4' : ''} ${c.fora ? 'fora' : ''} ${cls}" style="--k:${R.CLASSES[c.classe].cor}" data-a="${acao}" data-v="${c.id}" aria-label="${fala}" ${nao ? 'disabled' : ''}>${img(retrato(vis(c)))}<u>${c.nivel}</u>${c.fora ? `<i>${img(icone('sangue'))}${c.fora}</i>` : c.descansado ? `<i class="bom">${img(icone('fogo'))}</i>` : ''}${ig ? `<em>=${ig}</em>` : ''}</button>`;
 }
 const ordenadas = () => [...E.cartas].sort((a, b) => (E.time.includes(b.id) - E.time.includes(a.id)) || a.classe.localeCompare(b.classe) || b.nivel - a.nivel);
 function barraXp(xp, antes = xp) {
@@ -196,14 +198,25 @@ const htmlHab = (s, tag = 'div', attrs = '', xp, antes) => { const nv = R.nivelS
 
 const htmlTraco = c => `<p class="traco">${img(icone(tracoDe(c).icone))}<b>${tracoDe(c).nome}</b> ${tracoDe(c).txt}</p>`;
 const htmlFrase = c => (c.unico ? `<p class="frase">“${HISTORIA.FRASES[c.unico]}”</p>` : '');
+const PC = ['defesa', 'critico', 'esquiva', 'resist', 'precisao']; // atributos em porcentagem
+let hab = null, doPreparo = false; // habilidade aberta no detalhe; Heróis aberto a partir do preparo
+const botaoHab = (id, nv, acao, cls = '', extra = '') => `<button class="bh ${cls}" data-a="${acao}" data-v="${id}" aria-pressed="${cls.includes('on')}" aria-label="${R.S[id].nome}, nível ${nv}">${img(icone(R.S[id].icone))}<b>${nv}</b>${extra}</button>`;
 function janelaHerois() {
   aberta = janelaHerois; const c = carta(sel) || carta(E.time.find(Boolean)) || E.cartas[0]; sel = c.id;
-  const a = R.atributos(c, B), p = E.time.indexOf(c.id), reliquias = R.RELIQUIAS.filter(k => E[k]);
-  janela(`<div class="cx cheia"><div class="cab"><h2>Heróis</h2><span ${reliquias.length > 2 ? 'hidden' : ''}>${E.cartas.length}${reliquias.length > 1 ? `/${R.ROSTER_MAX}` : ` de ${R.ROSTER_MAX} cartas`}</span>${reliquias.length ? `<button class="reliq" data-a="reliquias" aria-label="Trocar relíquias">${reliquias.map(k => img(icone(RELIQ[k][0]), RELIQ[k][1]) + E[k]).join('')}</button>` : ''}${recursos()}<button data-a="fecha">Fechar</button></div><div class="lado"><div class="rola grade">${ordenadas().map(q => htmlCarta(q, q.id === c.id ? 'sel' : '')).join('')}</div>
-    <div class="rola" style="display:flex;flex-direction:column;gap:.35rem"><div class="linha"><h3>${c.nome}, ${R.CLASSES[c.classe].nome}${c.rar ? ` <em class="rar${c.rar}">${R.RARIDADES[c.rar].nome}</em>` : ''}</h3><span>Nv ${c.nivel}${c.nivel < R.NIVEL_MAX ? ` (${c.xp}/${R.xpNivel(c.nivel)})` : ''}</span></div>${htmlFrase(c)}
-    ${p >= 0 ? `<button data-a="tira" ${E.time.length > 1 ? '' : 'disabled'}>Tirar do time</button>` : E.time.length < 4 ? '<button class="forte" data-a="poe">Colocar no time</button>' : `<div class="postos">Trocar com ${E.time.map(id => `<button data-a="poe" data-v="${id}" aria-label="${carta(id).nome}">${img(retrato(vis(carta(id))))}</button>`).reverse().join('')}</div>`}
-    ${c.fora ? `<p>${c.motivo}: volta em ${c.fora} ${c.fora > 1 ? 'descidas' : 'descida'} ou ${c.fora * R.MIN_DESCANSO} min</p><button data-a="cura" ${E.ouro < precoCura(c) ? 'disabled' : ''}>Tratar agora ${preco(precoCura(c))}</button>` : c.descansado ? `<p>Descansado: +${descanso()}% de vida e dano</p>` : ''}${htmlTraco(c)}
-    <div class="attrs">${Object.entries(R.ATRIBUTOS).map(([k, n]) => `<div>${n}${k === 'ameaca' ? ' (atrai golpes)' : ''}<b>${k === 'dano' ? Math.round(a[k]) : a[k]}${['defesa', 'critico', 'esquiva', 'resist', 'precisao'].includes(k) ? '%' : ''}</b></div>`).join('')}</div>${E.brasas && R.temperas(c) < R.TEMPERA_MAX ? `<button data-a="tempera">${img(icone('brasa'))}Temperar atributo (${R.temperas(c)} de ${R.TEMPERA_MAX})</button>` : R.temperas(c) ? `<p>${img(icone('brasa'))} Têmpera: ${R.temperas(c)} de ${R.TEMPERA_MAX}</p>` : ''}${c.skills.map(s => htmlHab({ ...s, forca: R.forcaCura(c, B) }, 'div', '', s.xp) + (E.perolas && R.nivelSkill(s.xp) < R.XP_SKILL.length ? `<button data-a="perola" data-v="${s.id}">${img(icone('perola'))}Usar pérola: +${R.XP_PEROLA} de XP</button>` : '') + (E.estrelas && R.trocasDe(c, s.id).length ? `<button data-a="troca" data-v="${s.id}">${img(icone('estrela'))}Trocar por outra habilidade</button>` : '')).join('')}</div></div></div>`);
+  const a = R.atributos(c, B), p = E.time.includes(c.id), reliquias = R.RELIQUIAS.filter(k => E[k]), v = k => `${Math.round(a[k])}${PC.includes(k) ? '%' : ''}`;
+  if (!c.skills.some(s => s.id === hab)) hab = c.skills[0].id;
+  const s = c.skills.find(x => x.id === hab), trata = c.fora ? `<button data-a="cura" ${E.ouro < precoCura(c) ? 'disabled' : ''}>Tratar ${preco(precoCura(c))}</button>` : '';
+  const peca = q => htmlPeca(q, q.id === c.id ? 'sel' : '');
+  janela(`<div class="cx cheia"><div class="cab"><h2>Heróis</h2><span>${E.cartas.length}/${R.ROSTER_MAX}</span>${reliquias.length ? `<button class="reliq" data-a="reliquias" aria-label="Trocar relíquias">${reliquias.map(k => img(icone(RELIQ[k][0]), RELIQ[k][1]) + E[k]).join('')}</button>` : ''}${c.fora ? recursos() : ''}<button data-a="fecha">${doPreparo ? 'Voltar' : 'Fechar'}</button></div>
+    <div class="herois"><div class="rola pecas">${ordenadas().filter(q => !E.time.includes(q.id)).map(peca).join('')}</div><div class="vagas" aria-label="Time">${[0, 1, 2, 3].map(i => { const q = carta(E.time[i]); return q ? peca(q) : '<i class="vaga">+</i>'; }).join('')}</div>
+    <div class="det"><div class="topo-h" style="--k:${R.CLASSES[c.classe].cor}"><div class="linha"><h3 class="rar${c.rar || 0}">${c.nome}</h3><span>Nv ${c.nivel}</span></div><div class="linha"><small>${R.CLASSES[c.classe].nome}${c.rar ? ` <em class="rar${c.rar}">${R.RARIDADES[c.rar].nome}</em>` : ''}</small>${chip(tracoDe(c).icone, tracoDe(c).etq)}</div></div>
+    ${c.fora ? `<div class="ferida"><span class="ch ruim">${img(icone('sangue'), c.motivo)}${c.fora} ${c.fora > 1 ? 'descidas' : 'descida'} ou ${c.fora * R.MIN_DESCANSO} min</span>${trata}</div>` : `<div class="chs quatro">${[['cura', 'vida'], ['espada', 'dano'], ['escudo', 'defesa'], ['bota', 'veloc']].map(([ic, k]) => `<span class="ch">${img(icone(ic), R.ATRIBUTOS[k])}${v(k)}</span>`).join('')}</div>`}
+    <div class="rola"><div class="tres">${c.skills.map(k => botaoHab(k.id, R.nivelSkill(k.xp), 'abre', k.id === hab ? 'on' : '')).join('')}</div>${htmlHab({ ...s, forca: R.forcaCura(c, B) }, 'div', '', s.xp)}
+    ${E.perolas && R.nivelSkill(s.xp) < R.XP_SKILL.length ? `<button data-a="perola" data-v="${s.id}" aria-label="Usar pérola: +${R.XP_PEROLA} de XP">${chip('perola', `−1 → +${R.XP_PEROLA} XP`)}</button>` : ''}${E.estrelas && R.trocasDe(c, s.id).length ? `<button data-a="troca" data-v="${s.id}" aria-label="Trocar por outra habilidade">${chip('estrela', '−1 → Trocar habilidade')}</button>` : ''}
+    ${c.nivel < R.NIVEL_MAX ? `<div><small class="xp">XP do herói ${c.xp}/${R.xpNivel(c.nivel)}</small><div class="barra"><i style="width:${c.xp / R.xpNivel(c.nivel) * 100}%"></i></div></div>` : ''}${htmlFrase(c)}${htmlTraco(c)}
+    <div class="attrs">${Object.entries(R.ATRIBUTOS).map(([k, n]) => `<div>${n}<b>${v(k)}</b></div>`).join('')}</div><small>Ameaça: quanto maior, mais atrai golpes</small>
+    ${E.brasas && R.temperas(c) < R.TEMPERA_MAX ? `<button data-a="tempera">${img(icone('brasa'))}Temperar ${R.temperas(c)}/${R.TEMPERA_MAX}</button>` : R.temperas(c) ? chip('brasa', `Têmpera ${R.temperas(c)}/${R.TEMPERA_MAX}`) : ''}</div>
+    <div class="pe">${p ? `<button data-a="tira" ${E.time.length > 1 ? '' : 'disabled'}>Tirar do time</button>` : E.time.length < 4 ? '<button class="forte" data-a="poe">Colocar no time</button>' : `<div class="postos"><span>Troca</span>${E.time.map(id => `<button data-a="poe" data-v="${id}" aria-label="Entrar no lugar de ${carta(id).nome}">${img(retrato(vis(carta(id))))}</button>`).join('')}</div>`}</div></div></div></div>`);
 }
 function janelaTempera() {
   const c = carta(sel), a = R.atributos(c, B), pc = k => (['defesa', 'critico', 'esquiva', 'resist', 'precisao'].includes(k) ? '%' : '');
@@ -233,7 +246,7 @@ const abas = v => `<div class="abas">${[['missoes', 'Do dia', missoesProntas()],
 function janelaMarcos() {
   aberta = janelaMarcos; diaNovo();
   const l = R.MARCOS.map(m => ({ m, a: R.marcoAtual(E, m) })), pronto = o => (o.a ? (o.a.feito >= o.a.n ? 2 : 1) : 0);
-  janela(`<div class="cx media"><div class="cab"><h2>Marcos</h2>${abas('marcos')}<button data-a="fecha">Fechar</button></div><div class="rola">${l.sort((x, y) => pronto(y) - pronto(x)).map(({ m, a }) => a ? linhaMeta(m.nome, `${m.txt(a.n)} (${a.feito} de ${a.n})`, a.feito, a.n, htmlPremio(a.premio), `<button class="${a.feito >= a.n ? 'forte' : ''}" data-a="pegaMarco" data-v="${m.id}" ${a.feito >= a.n ? '' : 'disabled'}>Receber</button>`) : `<div class="missao pega"><div><b>${m.nome}</b><small>Todos os marcos cumpridos</small></div><span></span><em>Completo</em></div>`).join('')}</div></div>`);
+  janela(`<div class="cx media"><div class="cab"><h2>Marcos</h2>${abas('marcos')}<button data-a="fecha">Fechar</button></div><div class="rola">${l.sort((x, y) => pronto(y) - pronto(x)).map(({ m, a }) => a ? linhaMeta(m.nome, m.txt(a.n), a.feito, a.n, htmlPremio(a.premio), a.feito >= a.n ? `<button class="forte" data-a="pegaMarco" data-v="${m.id}">Receber</button>` : `<em>${a.feito}/${a.n}</em>`) : `<div class="missao pega"><div><b>${m.nome}</b><small>Todos os marcos cumpridos</small></div><span></span><em>Completo</em></div>`).join('')}</div></div>`);
 }
 function janelaRotas() {
   aberta = janelaRotas; const min = Math.max(1, Math.ceil(R.ROTAS.vilas.carta - (E.busca || 0)));
@@ -246,25 +259,52 @@ function janelaReliquias() {
 }
 function janelaMissoes() {
   aberta = janelaMissoes; diaNovo();
-  janela(`<div class="cx media"><div class="cab"><h2>Missões</h2>${abas('missoes')}<button data-a="fecha">Fechar</button></div>${E.missoes.l.map((m, i) => { const n = R.MISSOES[m.id].n, ok = R.cumprida(m); return `<div class="missao ${m.pego ? 'pega' : ''}"><div><b>${R.textoMissao(m)}</b><small>${m.feito} de ${n}</small><div class="barra"><i style="width:${m.feito / n * 100}%"></i></div></div>${preco(m.ouro, m.ferro)}${m.pego ? '<em>Recebido</em>' : `<button class="${ok ? 'forte' : ''}" data-a="pegaMissao" data-v="${i}" ${ok ? '' : 'disabled'}>Receber</button>`}</div>`; }).join('')}<p>Amanhã tem mais três.</p></div>`);
+  janela(`<div class="cx media"><div class="cab"><h2>Missões</h2>${abas('missoes')}<button data-a="fecha">Fechar</button></div>${E.missoes.l.map((m, i) => { const n = R.MISSOES[m.id].n, ok = R.cumprida(m); return `<div class="missao ${m.pego ? 'pega' : ''}"><div><b>${R.textoMissao(m)}</b><div class="barra"><i style="width:${m.feito / n * 100}%"></i></div></div>${preco(m.ouro, m.ferro)}${m.pego ? '<em>Recebido</em>' : ok ? `<button class="forte" data-a="pegaMissao" data-v="${i}">Receber</button>` : `<em>${m.feito}/${n}</em>`}</div>`; }).join('')}</div>`);
+}
+const serve = (a, b) => a !== b && a.classe === b.classe && !(a.unico && b.unico && a.unico !== b.unico);
+const sobem = (a, b) => a.skills.filter(s => { const x = b.skills.find(k => k.id === s.id); return x && Math.min(R.nivelSkill(s.xp), R.nivelSkill(x.xp)) < R.XP_SKILL.length; }).length; // iguais que ainda têm o que subir
+const melhorPar = c => E.cartas.reduce((m, q) => (serve(c, q) ? Math.max(m, sobem(c, q)) : m), -1); // -1: não tem com quem fundir
+// o que esta fusão joga fora e as regras não impedem. Lista vazia: funde direto
+function perdas(a, b) {
+  const l = [], op = R.opcoesFusao(a, b, B.mestre), sai = op.filter(o => !picks.includes(o.id) && R.nivelSkill(o.xp) >= 4), t = R.temperas(a) + R.temperas(b) - R.TEMPERA_MAX;
+  if (b.unico) l.push(['estrela', `${b.nome}, mítica repetida, é gasta`]);
+  if (E.time.includes(a.id) && E.time.includes(b.id)) l.push(['bandeira', 'O time perde um herói']);
+  if (t > 0) l.push(['brasa', `−${t} têmpera${t > 1 ? 's' : ''}: o limite é ${R.TEMPERA_MAX}`]);
+  for (const o of sai) l.push([R.S[o.id].icone, `Sai ${R.S[o.id].nome}, nível ${R.nivelSkill(o.xp)}`]);
+  if (!picks.some(id => R.S[id].mult)) l.push(['espada', 'O herói fica sem nenhum ataque']);
+  return l;
 }
 function janelaFusao() {
   aberta = janelaFusao; const a = carta(sel), b = carta(sel2), op = a && b ? R.opcoesFusao(a, b, B.mestre) : [], mais = picks.length === 3 ? R.repasse(op, picks) : 0;
-  const orig = id => Math.max(0, ...[a, b].map(c => c.skills.find(s => s.id === id)?.xp ?? 0));
-  // iguais na mesma linha, para a ligação entre as duas cartas ser reta
-  const la = a ? [...a.skills].sort((x, y) => (b ? b.skills.some(k => k.id === y.id) - b.skills.some(k => k.id === x.id) : 0)) : [], lb = b ? [...la.map(k => b.skills.find(x => x.id === k.id)).filter(Boolean), ...b.skills.filter(k => !la.some(x => x.id === k.id))] : [];
-  const lado = (c, txt) => `<div class="par">${c ? img(retrato(vis(c)), c.nome) : '<i>?</i>'}<small>${c ? `Nv ${b && c === a && b.nivel > a.nivel ? risco2(a.nivel, b.nivel) : c.nivel}` : ''} ${txt}</small></div>`;
-  const elos = [0, 1, 2].map(i => { const x = la[i], y = lb[i], eq = x && y && x.id === y.id, ic = k => (k ? img(icone(R.S[k.id].icone), R.S[k.id].nome) : '<i></i>'); return `<div class="elo ${eq ? 'eq' : ''}">${ic(x)}<b>${eq ? `+${R.XP_FUSAO + (B.mestre || 0) + y.xp} XP` : ''}</b>${ic(y)}</div>`; }).join('');
-  janela(`<div class="cx cheia"><div class="cab"><h2>Fusão</h2>${op.length ? `<button class="forte" data-a="fundir" ${picks.length === 3 ? '' : 'disabled'}>Fundir</button>` : ''}<button data-a="fecha">Fechar</button></div><div class="lado"><div class="rola grade">${ordenadas().map(q => htmlCarta(q, q.id === sel || q.id === sel2 ? 'sel' : a && (q.classe !== a.classe || q.unico && a.unico && q.unico !== a.unico) ? 'nao' : '', 'funde1', a && !b && q !== a && q.classe === a.classe ? R.iguais(a, q) : null)).join('')}</div>
-    <div class="rola" style="display:flex;flex-direction:column;gap:.35rem"><div class="fusao">${lado(a, 'Fica')}<div>${elos}</div>${lado(b, 'Volta para casa')}</div>
-    ${op.length ? `${a.traco !== b.traco ? `<div class="ops duas">${[a, b].map(c => `<button data-a="tracoFica" data-v="${c.traco}" class="${tracoFica === c.traco ? 'on' : 'sai'}" aria-pressed="${tracoFica === c.traco}" aria-label="Ficar com o traço ${tracoDe(c).nome}: ${tracoDe(c).txt}">${chip(tracoDe(c).icone, tracoDe(c).etq)}</button>`).join('')}</div>` : htmlTraco(a)}<div class="linha"><b>Habilidades ${picks.length}/3</b>${mais ? `<span class="ch">Das que saem: +${mais} XP em cada</span>` : ''}</div>${op.map(o => htmlHab(o, 'button', `data-a="pick" data-v="${o.id}" aria-pressed="${picks.includes(o.id)}"`, o.xp + (picks.includes(o.id) ? mais : 0), o.igual ? orig(o.id) : o.xp)).join('')}` : `<p>${a ? `Agora quem passa a chama e volta para casa: outra carta de ${R.CLASSES[a.classe].nome}` : 'Escolha a carta que fica'}</p>${a ? htmlTraco(a) + a.skills.map(k => htmlHab(k, 'div', '', k.xp)).join('') : ''}`}</div></div></div>`);
+  const orig = id => Math.max(0, ...[a, b].map(c => c.skills.find(s => s.id === id)?.xp ?? 0)), nv = R.nivelSkill;
+  let grade, nada = '';
+  if (a) { // só quem serve, do melhor par para o pior; quem está no time e quem tem mais nível vai para o fim
+    const l = E.cartas.filter(q => serve(a, q)).sort((x, y) => sobem(a, y) - sobem(a, x) || E.time.includes(x.id) - E.time.includes(y.id) || x.nivel - y.nivel);
+    grade = l.map(q => htmlPeca(q, q === b ? 'sel' : '', 'funde1', sobem(a, q))).join(''); if (!l.length) nada = `Nenhuma outra carta de ${R.CLASSES[a.classe].nome}`;
+  } else { // por classe, começando pela que tem o melhor par
+    const m = new Map(E.cartas.map(c => [c, melhorPar(c)])), k = {}; for (const [c, v] of m) k[c.classe] = Math.max(k[c.classe] ?? -1, v);
+    const l = [...m.keys()].sort((x, y) => (m.get(x) < 0) - (m.get(y) < 0) || k[y.classe] - k[x.classe] || x.classe.localeCompare(y.classe) || m.get(y) - m.get(x) || y.nivel - x.nivel);
+    grade = l.map(q => htmlPeca(q, m.get(q) < 0 ? 'nao' : '', 'funde1', Math.max(0, m.get(q)))).join(''); if ([...m.values()].every(v => v < 0)) nada = 'Nenhum par: junte duas cartas da mesma classe';
+  }
+  const vaga = (c, txt, cls) => `<div class="par ${cls}">${c ? htmlPeca(c, 'sel', 'funde1') : '<i class="vaga">?</i>'}<small>${txt}</small></div>`;
+  if (op.length && !op.some(o => o.id === hab)) hab = picks[0] ?? op[0].id;
+  const o = op.find(x => x.id === hab), t = a && b ? Math.min(R.TEMPERA_MAX, R.temperas(a) + R.temperas(b)) : 0, pior = a && b ? (a.fora >= b.fora ? a : b) : null;
+  const fica = b ? `<div class="chs">${[a.nivel, b.nivel][+(b.nivel > a.nivel)] > a.nivel ? `<span class="ch">Nv ${risco2(a.nivel, b.nivel)}</span>` : `<span class="ch">Nv ${a.nivel}</span>`}${(b.rar || 0) > (a.rar || 0) ? `<span class="ch rar${b.rar}">${R.RARIDADES[b.rar].nome}</span>` : ''}${t ? chip('brasa', `${t}/${R.TEMPERA_MAX}`) : ''}${pior.fora ? chip('sangue', pior.fora, 'ruim') : ''}</div>` : '';
+  janela(`<div class="cx cheia"><div class="cab"><h2>Fusão</h2>${a ? '<button data-a="fusao">‹ Todas</button>' : `<span>${E.cartas.length}/${R.ROSTER_MAX}</span>`}${op.length ? `<button class="forte" data-a="${picks.length === 3 && perdas(a, b).length ? 'confere' : 'fundir'}" ${picks.length === 3 ? '' : 'disabled'}>Fundir</button>` : ''}<button data-a="fecha">Fechar</button></div><div class="funde"><div class="det"><div class="rola pecas">${grade}${nada ? `<p class="nada">${nada}<button data-a="taverna">Recrutar</button></p>` : ''}</div>${o ? `<div class="nota">${htmlHab(o, 'div', '', o.xp + (picks.includes(o.id) ? mais : 0), o.igual ? orig(o.id) : o.xp)}</div>` : ''}</div>
+    <div class="det"><div class="fusao">${vaga(a, 'Fica', '')}<div class="meiof">${b ? '<b>◄</b>' : ''}${fica}</div>${vaga(b, b ? 'Vai embora' : 'Outra igual', b ? 'vai' : a ? 'pede' : '')}</div>
+    ${op.length ? `<div class="rola">${a.traco !== b.traco ? `<div class="ops duas">${[a, b].map(c => `<button data-a="tracoFica" data-v="${c.traco}" class="${tracoFica === c.traco ? 'on' : 'sai'}" aria-pressed="${tracoFica === c.traco}" aria-label="Ficar com o traço ${tracoDe(c).nome}: ${tracoDe(c).txt}">${chip(tracoDe(c).icone, tracoDe(c).etq)}</button>`).join('')}</div>` : `<div class="chs">${chip(tracoDe(a).icone, tracoDe(a).etq)}</div>`}
+    <div class="linha"><b>Ficam ${picks.length}/3</b>${mais ? `<span class="ch forte">+${mais} XP em cada</span>` : ''}</div><div class="tres">${op.map(x => { const de = nv(x.igual ? orig(x.id) : x.xp), on = picks.includes(x.id), para = nv(x.xp + (on ? mais : 0)); return botaoHab(x.id, para > de ? `${de}→${para}` : para, 'pick', on ? 'on' : 'sai', x.igual ? '<em>=</em>' : ''); }).join('')}</div></div>` : `<div class="rola"><p>${a ? 'Agora a carta que vai embora' : 'Toque na carta que fica'}</p>${a ? `<div class="chs">${chip(tracoDe(a).icone, tracoDe(a).etq)}</div><div class="chs">${a.skills.map(k => `<span class="ch">${img(icone(R.S[k.id].icone))}${R.S[k.id].nome} ${nv(k.xp)}</span>`).join('')}</div>` : `<div class="chs"><span class="ch"><em class="igual">=2</em> habilidades iguais: elas sobem</span></div>`}</div>`}</div></div></div>`);
+}
+function janelaConfere() {
+  const a = carta(sel), b = carta(sel2);
+  janela(`<div class="cx" style="width:22rem"><h3>Fundir mesmo assim?</h3><div class="ops">${perdas(a, b).map(([ic, x]) => chip(ic, x, 'ruim')).join('')}</div><p>Não dá para desfazer.</p><div class="centro"><button data-a="voltaFusao">Voltar</button><button class="forte" data-a="fundir">Fundir</button></div></div>`);
 }
 const pacote = () => R.precoBooster(E, B.desconto);
-const botaoBooster = txt => { const cheio = E.cartas.length + R.BOOSTER > R.ROSTER_MAX; return `<button class="forte" data-a="booster" ${E.ouro < pacote() || cheio ? 'disabled' : ''}>${cheio ? 'Sem espaço: funda cartas' : `${txt} ${preco(pacote())}`}</button>`; };
+const botaoBooster = txt => { const cheio = E.cartas.length + R.BOOSTER > R.ROSTER_MAX; return cheio ? '<button class="forte" data-a="fusao">Cheio: fundir</button>' : `<button class="forte" data-a="booster" ${E.ouro < pacote() ? 'disabled' : ''}>${txt} ${preco(pacote())}</button>`; };
 function janelaTaverna() {
   aberta = janelaTaverna; diaNovo(); const resta = R.GARANTIA - (E.azar || 0);
-  janela(`<div class="cx cheia"><div class="cab"><h2>Recrutar</h2><span>${E.cartas.length} de ${R.ROSTER_MAX} cartas</span>${recursos()}<button data-a="fecha">Fechar</button></div><div class="loja"><div class="pac"><img src="${arteBooster()}" alt="Booster com 3 cartas">${botaoBooster('Abrir')}${pacote() > R.PRECO_BOOSTER - (B.desconto || 0) ? `<small>Amanhã ${preco(R.PRECO_BOOSTER - (B.desconto || 0))}</small>` : ''}</div>
-    <div class="rola"><div class="chances">${R.RARIDADES.map((r, i) => `<div class="rar${i}"><b>${r.nome}</b><span>${r.chance}%</span><small>Nível ${r.nivel}</small></div>`).join('')}</div>
+  janela(`<div class="cx cheia"><div class="cab"><h2>Recrutar</h2><span>${E.cartas.length}/${R.ROSTER_MAX}</span>${recursos()}<button data-a="fecha">Fechar</button></div><div class="loja"><div class="pac"><img src="${arteBooster()}" alt="Booster com 3 cartas">${botaoBooster('Abrir')}${pacote() > R.PRECO_BOOSTER - (B.desconto || 0) ? `<small>Amanhã ${preco(R.PRECO_BOOSTER - (B.desconto || 0))}</small>` : ''}</div>
+    <div class="rola"><div class="chances">${R.RARIDADES.map((r, i) => `<div class="rar${i}"><b>${r.nome}</b><span>${r.chance}%</span></div>`).join('')}</div>
     <div><div class="linha"><b>${resta > 1 ? `Mítica em até ${resta} boosters` : 'O próximo traz uma mítica'}</b></div><div class="barra mitica"><i style="width:${(R.GARANTIA - resta) / R.GARANTIA * 100}%"></i></div></div>
     <div class="unicos">${Object.entries(R.UNICOS).map(([id, u]) => { const tem = E.cartas.some(c => c.unico === id); return `<div class="${tem ? 'tem' : ''}">${img(retrato(id), tem ? u.nome : 'Ainda não encontrado')}<b>${tem ? u.nome : '???'}</b><small>${R.CLASSES[u.classe].nome}</small></div>`; }).join('')}</div></div></div></div>`);
 }
@@ -865,9 +905,9 @@ async function lutaArena(r) {
 const gasta = (o, f = 0) => { E.ouro -= o; E.ferro -= f; };
 const ACOES = {
   som() { E.som = !E.som; Som.liga(E.som); salva(); modo === 'estrada' ? telaEstrada() : topoCripta(); },
-  herois: janelaHerois, melhorias: janelaMelhorias, taverna: janelaTaverna, missoes: janelaMissoes, estrada: telaEstrada, mapa: telaMapa,
+  herois(v) { if (v) doPreparo = true; if (carta(v)) sel = v; janelaHerois(); }, abre(v) { hab = v; rolagem(janelaHerois, true); }, melhorias: janelaMelhorias, taverna: janelaTaverna, missoes: janelaMissoes, estrada: telaEstrada, mapa: telaMapa,
   fusao() { sel = sel2 = null; picks = []; janelaFusao(); },
-  fecha() { aberta = null; modo === 'mapa' ? telaMapa() : telaEstrada(); },
+  fecha() { if (doPreparo && aberta === janelaHerois) { doPreparo = false; aberta = null; janelaPreparo(); return; } doPreparo = false; aberta = null; modo === 'mapa' ? telaMapa() : telaEstrada(); },
   local: vaiPara,
   prof(v) { prof += +v; janelaPreparo(); },
   fase(v) { fase = +v; janelaPreparo(); },
@@ -886,14 +926,17 @@ const ACOES = {
     if (v === sel) { sel = sel2; sel2 = null; } else if (v === sel2) sel2 = null; else if (!a || a.classe !== c.classe) { sel = v; sel2 = null; } else sel2 = v;
     if (sel2 && carta(sel2).unico && !carta(sel).unico) { [sel, sel2] = [sel2, sel]; aviso('A carta mítica sempre fica'); }
     const un = sel && carta(sel).unico && R.UNICOS[carta(sel).unico].skill;
-    picks = sel && sel2 ? R.opcoesFusao(carta(sel), carta(sel2), B.mestre).sort((x, y) => (y.id === un) - (x.id === un) || y.igual - x.igual || y.xp - x.xp).slice(0, 3).map(o => o.id) : []; tracoFica = sel && carta(sel).traco; rolagem(janelaFusao);
+    picks = sel && sel2 ? R.opcoesFusao(carta(sel), carta(sel2), B.mestre).sort((x, y) => (y.id === un) - (x.id === un) || y.igual - x.igual || y.xp - x.xp): []; hab = null;
+    if (picks.length) { const tem = o => R.S[o.id].mult, q = picks.slice(0, 3), at = picks.find(tem); if (at && !q.some(tem)) q[2] = at; picks = q.map(o => o.id); } // sempre sobra um ataque
+    tracoFica = sel && carta(sel).traco; rolagem(janelaFusao);
   },
   tracoFica(v) { tracoFica = v; rolagem(janelaFusao); },
   pick(v) {
     const un = carta(sel).unico && R.UNICOS[carta(sel).unico].skill;
-    if (v === un) { aviso('A habilidade única não pode sair'); return; }
-    picks = picks.includes(v) ? picks.filter(x => x !== v) : picks.length < 3 ? [...picks, v] : [...picks.filter(x => x === un), ...picks.filter(x => x !== un).slice(1), v]; rolagem(janelaFusao);
+    if (v === un) { hab = v; rolagem(janelaFusao, true); aviso('A habilidade única não pode sair'); return; }
+    hab = v; picks = picks.includes(v) ? picks.filter(x => x !== v) : picks.length < 3 ? [...picks, v] : [...picks.filter(x => x === un), ...picks.filter(x => x !== un).slice(1), v]; rolagem(janelaFusao, true);
   },
+  confere: janelaConfere, voltaFusao: janelaFusao,
   fundir() {
     if (picks.length !== 3) return;
     const a = carta(sel), b = carta(sel2), n = R.funde(a, b, picks, B.mestre, tracoFica), ib = E.time.indexOf(b.id);
