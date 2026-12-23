@@ -480,26 +480,29 @@ function montaSprites() {
 }
 // Arte final (arte.js): o dobro da definição, no mesmo espaço da tela. Quem ainda não tem segue desenhado por código.
 const QUADROS_ARTE = [...POSES.slice(0, 6), 'ataque', 'skill', 'hit', 'esquiva'];
+// Chefe com arte final: quadro maior, porque o golpe alcança longe
+const QUADROS_CHEFE = ['idle0', 'idle1', 'prepara', 'ataque', 'skill', 'hit', 'esquiva'], CHEFAO = { w: 288, h: 216, x: 43, y: 12 };
 async function carregaArte() {
   await Promise.all(Object.entries(ARTE).map(async ([tipo, src]) => {
     const im = new Image(); im.src = src; await im.decode();
-    const so = im.width < CEL.w * 6; // chefe com um desenho só: quadro 0 parado, quadro 1 respirando, e o resto quem faz é o movimento
-    const corta = i => { if (so && i > 1) i = 0; const c = novoCanvas(CEL.w * 2, CEL.h * 2); c.getContext('2d').drawImage(im, -i * c.width, 0); return c; };
-    QUADROS_ARTE.forEach((p, i) => {
+    const chefe = im.height === CHEFAO.h, w = chefe ? CHEFAO.w : CEL.w * 2;
+    const corta = i => { const c = novoCanvas(w, im.height); c.getContext('2d').drawImage(im, -i * c.width, 0); return c; };
+    (chefe ? QUADROS_CHEFE : QUADROS_ARTE).forEach((p, i) => {
       const c = SPR[tipo][p] = corta(i), b = BRANCO[tipo][p] = novoCanvas(c.width, c.height), g = b.getContext('2d');
       g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff4dc'; g.fillRect(0, 0, c.width, c.height);
     });
+    if (chefe) for (const S of [SPR, BRANCO]) for (let i = 0; i < 4; i++) S[tipo]['anda' + i] = S[tipo].idle0; // chefe não anda: desliza
   }));
 }
 // Mesma classe, outra pessoa: o nome decide o visual, sem mudar força nem habilidade
 const VISUAIS = { ladina: { ladina2: ['Mirra', 'Zilda', 'Salina'] }, arcanista: { arcanista2: ['Belmiro', 'Anselmo', 'Lázaro'] }, curandeira: { curandeira2: ['Celeste', 'Lúcia', 'Irma Dalva'] }, cacador: { cacador2: ['Baltazar', 'Simão', 'Caetano'] }, alquimista: { alquimista2: ['Petra', 'Quitéria', 'Jade'] } };
 function visualDe(tipo, nome) { for (const v in VISUAIS[tipo]) if (VISUAIS[tipo][v].includes(nome)) return v; return tipo; }
-const poeSprite = (g, im, x, y) => g.drawImage(im, x, y, CEL.w, CEL.h);
+const poeSprite = (g, im, x, y) => im.width === CHEFAO.w ? g.drawImage(im, x - CHEFAO.x, y - CHEFAO.y, CHEFAO.w / 2, CHEFAO.h / 2) : g.drawImage(im, x, y, CEL.w, CEL.h);
 // Canto superior esquerdo do sprite dado o ponto dos pés
 const origem = (tipo, x, y) => [Math.round(x - (ESPELHADOS.includes(tipo) ? CEL.w - 1 - PE.x : PE.x)), Math.round(y - PE.y)];
 
 // Recorte do busto para cartas e retratos
-const _ret = {}, ROSTO = { rainha: [72, 2], astronomo: [70, 14] };
+const _ret = {}, ROSTO = { rainha: [158, 26], astronomo: [156, 38] };
 function retrato(tipo) {
   if (_ret[tipo]) return _ret[tipo];
   if (ELITES[tipo]) return _ret[tipo] = tinge(recorta(ELITES[tipo][0]), ELITES[tipo][1]).toDataURL();
