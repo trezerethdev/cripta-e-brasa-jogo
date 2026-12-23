@@ -476,7 +476,7 @@ function montaSprites() {
     const [base, cor] = ELITES[id], f = (im, k) => tinge(im, k, CEL.w * 2, CEL.h * 2, ELITE_ESC, CEL.w - 1 - PE.x, PE.y); SPR[id] = {}; BRANCO[id] = {};
     for (const p of POSES) { SPR[id][p] = f(SPR[base][p], cor); BRANCO[id][p] = f(BRANCO[base][p]); }
   }
-  for (const t in VISUAIS) for (const v in VISUAIS[t]) { SPR[v] = { ...SPR[t] }; BRANCO[v] = { ...BRANCO[t] }; } // se a arte final não carregar, fica o desenho da classe
+  for (const t in R.SKINS) for (const v of R.SKINS[t].slice(1)) { SPR[v] = { ...SPR[t] }; BRANCO[v] = { ...BRANCO[t] }; } // se a arte final não carregar, fica o desenho da classe
 }
 // Arte final (arte.js): o dobro da definição, no mesmo espaço da tela. Quem ainda não tem segue desenhado por código.
 const QUADROS_ARTE = [...POSES.slice(0, 6), 'ataque', 'skill', 'hit', 'esquiva'];
@@ -494,9 +494,6 @@ async function carregaArte() {
     if (chefe) for (const S of [SPR, BRANCO]) for (let i = 0; i < 4; i++) S[tipo]['anda' + i] = S[tipo].idle0; // chefe não anda: desliza
   }));
 }
-// Mesma classe, outra pessoa: o nome decide o visual, sem mudar força nem habilidade
-const VISUAIS = { ladina: { ladina2: ['Mirra', 'Zilda', 'Salina'] }, arcanista: { arcanista2: ['Belmiro', 'Anselmo', 'Lázaro'] }, curandeira: { curandeira2: ['Celeste', 'Lúcia', 'Irma Dalva'] }, cacador: { cacador2: ['Baltazar', 'Simão', 'Caetano'] }, alquimista: { alquimista2: ['Petra', 'Quitéria', 'Jade'] } };
-function visualDe(tipo, nome) { for (const v in VISUAIS[tipo]) if (VISUAIS[tipo][v].includes(nome)) return v; return tipo; }
 const poeSprite = (g, im, x, y) => im.width === CHEFAO.w ? g.drawImage(im, x - CHEFAO.x, y - CHEFAO.y, CHEFAO.w / 2, CHEFAO.h / 2) : g.drawImage(im, x, y, CEL.w, CEL.h);
 // Canto superior esquerdo do sprite dado o ponto dos pés
 const origem = (tipo, x, y) => [Math.round(x - (ESPELHADOS.includes(tipo) ? CEL.w - 1 - PE.x : PE.x)), Math.round(y - PE.y)];

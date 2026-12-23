@@ -395,6 +395,11 @@ const R = (() => {
     arcanista: ['Ícaro', 'Belmiro', 'Anselmo', 'Quirino', 'Lázaro', 'Orfeu'],
     curandeira: ['Aurora', 'Celeste', 'Irma Dalva', 'Serena', 'Lúcia', 'Perpétua'],
   };
+  // Skin: sorteada quando o herói chega e gravada nele; daí em diante só muda se o jogador trocar. Mítica tem visual próprio.
+  const SKINS = { guerreiro: ['guerreiro'], ladina: ['ladina', 'ladina2'], alquimista: ['alquimista', 'alquimista2'], cacador: ['cacador', 'cacador2'], arcanista: ['arcanista', 'arcanista2'], curandeira: ['curandeira', 'curandeira2'] };
+  // carta de antes da skin gravada: o nome decidia, e continua com o visual que já tinha
+  const NOMES_B = ['Mirra', 'Zilda', 'Salina', 'Belmiro', 'Anselmo', 'Lázaro', 'Celeste', 'Lúcia', 'Irma Dalva', 'Baltazar', 'Simão', 'Caetano', 'Petra', 'Quitéria', 'Jade'];
+  const skinDe = c => c.unico || (SKINS[c.classe].includes(c.skin) ? c.skin : SKINS[c.classe][+NOMES_B.includes(c.nome)] || c.classe);
   const XP_SKILL = [0, 100, 250, 450, 700]; // XP total para os níveis 1..5
   const nivelSkill = xp => XP_SKILL.filter(v => xp >= v).length;
   const NIVEL_MAX = 10;
@@ -448,7 +453,7 @@ const R = (() => {
     do ids = embaralha(CLASSES[classe].skills).slice(0, 3); while (!ids.some(i => S[i].mult));
     if (unico) ids = [UNICOS[unico].skill, ...(S[ids[0]].mult ? ids.slice(0, 2) : [ids.find(i => S[i].mult), ids[0]])];
     return {
-      id: Date.now().toString(36) + (seq++) + Math.floor(sorte() * 1e4), classe, nome: unico ? UNICOS[unico].nome : sorteia(NOMES[classe]), rar, ...(unico ? { unico } : {}),
+      id: Date.now().toString(36) + (seq++) + Math.floor(sorte() * 1e4), classe, nome: unico ? UNICOS[unico].nome : sorteia(NOMES[classe]), rar, ...(unico ? { unico } : { skin: SKINS[classe][Math.floor(Math.random() * SKINS[classe].length)] }), // Math.random e não sorte(): visual não mexe na semente das lutas
       nivel: RARIDADES[rar].nivel, xp: 0, skills: ids.map(id => ({ id, xp: 0 })), traco: novoTraco(), fora: 0, motivo: '',
     };
   }
@@ -584,7 +589,7 @@ const R = (() => {
   const forcaCura = (c, bon = {}) => (1 + c.nivel * .1) * (1 + (bon.curaP || 0) / 100); // quanto o nível e a árvore somam às curas
   const uniHeroi = (c, bon = {}, vida) => {
     const a = atributos(c, bon);
-    return { bon, id: c.id, tipo: c.classe, vis: c.unico || c.classe, traco: c.traco, nome: c.nome, lado: 'h', a, max: a.vida, vida: Math.min(a.vida, vida ?? a.vida), tam: 1, acoes: 1, poder: 1 + c.nivel * .1,
+    return { bon, id: c.id, tipo: c.classe, vis: skinDe(c), traco: c.traco, nome: c.nome, lado: 'h', a, max: a.vida, vida: Math.min(a.vida, vida ?? a.vida), tam: 1, acoes: 1, poder: 1 + c.nivel * .1,
       skills: c.skills.map(s => ({ ...S[s.id], nv: nivelSkill(s.xp), forca: forcaCura(c, bon) })), st: [], cd: {} };
   };
   // profundidade 1 é a base; cada uma acima deixa os inimigos 12% mais fortes e o saque 12% maior, senão a cripta funda renderia mais que as outras
@@ -896,7 +901,7 @@ const R = (() => {
       const sk = c.skills, da = c.unico ? [...CLASSES[c.classe].skills, UNICOS[c.unico].skill] : CLASSES[c.classe].skills;
       if (!Array.isArray(sk) || sk.length !== 3 || new Set(sk.map(s => s?.id)).size !== 3 || !sk.every(s => da.includes(s?.id) && int(s.xp, 0, 1e6))) return null;
       const t = Object.entries(c.tempera || {}); if (!t.every(([k, n]) => Object.hasOwn(TEMPERA, k) && int(n, 1, TEMPERA_MAX)) || temperas(c) > TEMPERA_MAX) return null;
-      return { id: 'c' + i, classe: c.classe, nome: c.unico ? UNICOS[c.unico].nome : NOMES[c.classe].includes(c.nome) ? c.nome : NOMES[c.classe][0], rar: c.rar || 0, ...(c.unico ? { unico: c.unico } : {}), nivel: c.nivel, xp: 0, skills: sk.map(s => ({ id: s.id, xp: Math.min(s.xp, XP_SKILL[XP_SKILL.length - 1]) })), traco: c.traco, ...(t.length ? { tempera: Object.fromEntries(t) } : {}), fora: 0, motivo: '' };
+      return { id: 'c' + i, classe: c.classe, nome: c.unico ? UNICOS[c.unico].nome : NOMES[c.classe].includes(c.nome) ? c.nome : NOMES[c.classe][0], rar: c.rar || 0, ...(c.unico ? { unico: c.unico } : { skin: skinDe(c) }), nivel: c.nivel, xp: 0, skills: sk.map(s => ({ id: s.id, xp: Math.min(s.xp, XP_SKILL[XP_SKILL.length - 1]) })), traco: c.traco, ...(t.length ? { tempera: Object.fromEntries(t) } : {}), fora: 0, motivo: '' };
     });
     return cs.every(Boolean) && new Set(cs.map(c => c.unico).filter(Boolean)).size === cs.filter(c => c.unico).length ? formacao(cs) : null;
   }
@@ -1000,7 +1005,7 @@ const R = (() => {
     return g;
   }
 
-  return { LUTAS_DIA, mediaNivel, pontosArena, timeValido, refazArena, montaRival, batalhaArena, pontuaArena, PONTOS, chamaDe, forca, arvoreCheia, custoFogo, alimenta, MARCOS, marcoAtual, marcosProntos, pegaMarco, VALE_MITICA, RELIQUIAS, TROCO, trocaReliquia, ROTAS, rotaDe, fama, PRECO_CARTA, PRECO_BOOSTER, SOBE_BOOSTER, precoBooster, RARIDADES, MITICA, BOOSTER, GARANTIA, UNICOS, abreBooster, fasesDe, vencidas, venceFase, CUSTO_ITEM, sorteiaDescida, VARIA, CHAMA, LUZ, luz, inflama, levanta, podeInflamar, podeLevantar, autoChama, MISSOES, missoesDoDia, progride, pegaMissao, cumprida, textoMissao, ATRIBUTOS, S, CLASSES, INIMIGOS, MASMORRAS, fundo, aberta, XP_PEROLA, usaPerola, trocasDe, trocaSkill, carga, placa, TEMPERA, TEMPERA_MAX, temperas, tempera, RAMOS, NOS, noDe, descreveNo, nivelNo, cheio, XP_FUSAO, bonus, custoNo, liberado, badalos, acende, XP_SKILL, nivelSkill, NIVEL_MAX, xpNivel, DESCANSO, xpReserva, TRACOS, novoTraco, repasse, iguais, ROSTER_MAX,
+  return { SKINS, skinDe, LUTAS_DIA, mediaNivel, pontosArena, timeValido, refazArena, montaRival, batalhaArena, pontuaArena, PONTOS, chamaDe, forca, arvoreCheia, custoFogo, alimenta, MARCOS, marcoAtual, marcosProntos, pegaMarco, VALE_MITICA, RELIQUIAS, TROCO, trocaReliquia, ROTAS, rotaDe, fama, PRECO_CARTA, PRECO_BOOSTER, SOBE_BOOSTER, precoBooster, RARIDADES, MITICA, BOOSTER, GARANTIA, UNICOS, abreBooster, fasesDe, vencidas, venceFase, CUSTO_ITEM, sorteiaDescida, VARIA, CHAMA, LUZ, luz, inflama, levanta, podeInflamar, podeLevantar, autoChama, MISSOES, missoesDoDia, progride, pegaMissao, cumprida, textoMissao, ATRIBUTOS, S, CLASSES, INIMIGOS, MASMORRAS, fundo, aberta, XP_PEROLA, usaPerola, trocasDe, trocaSkill, carga, placa, TEMPERA, TEMPERA_MAX, temperas, tempera, RAMOS, NOS, noDe, descreveNo, nivelNo, cheio, XP_FUSAO, bonus, custoNo, liberado, badalos, acende, XP_SKILL, nivelSkill, NIVEL_MAX, xpNivel, DESCANSO, xpReserva, TRACOS, novoTraco, repasse, iguais, ROSTER_MAX,
     novaCarta, formacao, opcoesFusao, funde, ganhaXp, fechaRodada, descansa, SAQUE, PERIGO, folga, perigo, afia, atributos, forcaCura, uniHeroi, uniInimigo, novaBatalha, postos, attr, alvos, podeUsar, emGrupo,
     previsao, usa: comSorte(usa), troca, fimTurno, proximo: comSorte(proximo), decide: comSorte(decide), fim, descreve, rendaPorMin, passaTempo, MIN_DESCANSO, chance, sorteia, NOME_EF };
 })();
