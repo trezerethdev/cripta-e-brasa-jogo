@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cripta e Brasa no celular</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;background:#24222b;color:#efe8dc;font:14px/1.3 system-ui,sans-serif;overflow:hidden}
+form{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 14px;background:#17151d}
+select{font:inherit;color:inherit;background:#2f2c38;border:1px solid #575264;border-radius:6px;padding:7px 9px;max-width:100%}
+label{display:flex;gap:6px;align-items:center;cursor:pointer}
+output{color:#aaa3b5}
+main{flex:1;min-height:0;position:relative}
+#fone{position:absolute;left:50%;top:50%;background:#07060c;outline:12px solid #0a0a0c;border-radius:26px;overflow:hidden;box-shadow:0 0 0 14px #4a4753,0 20px 60px 10px #0009}
+#fone.reto{border-radius:3px}
+#barra{height:56px;background:#e9e7ee;color:#444;display:flex;align-items:center;padding:0 70px}
+#barra span{flex:1;background:#fff;border-radius:20px;padding:8px 16px}
+iframe{display:block;border:0;width:100%}
+#furo{position:absolute;top:50%;background:#000;border-radius:20px;transform:translateY(-50%);pointer-events:none}
+</style>
+</head>
+<body>
+<form>
+  <label>Celular <select id="qual"></select></label>
+  <label><input type="checkbox" id="nav"> Com a barra do navegador</label>
+  <label><input type="checkbox" id="cam" checked> Câmera na tela</label>
+  <output id="info"></output>
+</form>
+<main><div id="fone"><div id="barra"><span>trezerethdev.github.io</span></div><iframe id="jogo" title="Cripta e Brasa" allow="autoplay"></iframe><div id="furo"></div></div></main>
+<script>
+// Só para teste no computador: o jogo numa moldura do tamanho da tela de cada celular, deitado.
+// Medidas em pontos de tela (as que o jogo recebe), não em pixels físicos. margem = área que o aparelho reserva dos lados; furo = [distância da borda, largura, altura].
+if (matchMedia('(pointer: coarse) and (hover: none)').matches) location.replace('index.html'); // num celular de verdade, vai direto ao jogo
+const FONES = {
+  'Galaxy A15 / A55 / Moto G': { l: 915, a: 412, margem: 32, furo: [10, 22, 22] },
+  'Galaxy S24 / S25': { l: 780, a: 360, margem: 30, furo: [9, 20, 20] },
+  'Redmi Note 13': { l: 873, a: 393, margem: 32, furo: [10, 22, 22] },
+  'Android antigo (16:9)': { l: 640, a: 360, reto: 1 },
+  'iPhone 15 / 16': { l: 852, a: 393, margem: 59, baixo: 21, furo: [11, 37, 126] },
+  'iPhone 16 Pro Max': { l: 956, a: 440, margem: 62, baixo: 21, furo: [14, 37, 126] },
+  'iPhone 13 / 14': { l: 844, a: 390, margem: 47, baixo: 21, furo: [0, 33, 160] },
+  'iPhone SE': { l: 667, a: 375, reto: 1 },
+  'Galaxy Z Fold aberto': { l: 882, a: 735, reto: 1 },
+  'iPad': { l: 1180, a: 820, baixo: 20, reto: 1 },
+};
+const $ = s => document.querySelector(s), quadro = $('#jogo'), CHAVE = 'cripta-celular';
+$('#qual').innerHTML = Object.entries(FONES).map(([n, f]) => `<option value="${n}">${n} (${f.l} × ${f.a})</option>`).join('');
+try { const v = JSON.parse(localStorage.getItem(CHAVE)); if (FONES[v.qual]) { $('#qual').value = v.qual; $('#nav').checked = v.nav; $('#cam').checked = v.cam; } } catch { /* primeira vez: o padrão */ }
+let css; const pedeCss = fetch('estilo.css', { cache: 'no-cache' }).then(r => r.text()).then(t => (css = t));
+// dentro da moldura o navegador não informa a câmera: troca as margens do aparelho pelos números do modelo escolhido
+function margens(m, b) {
+  const d = quadro.contentDocument; if (!css || !d?.head) return;
+  let e = d.getElementById('margens'); if (!e) { e = d.createElement('style'); e.id = 'margens'; d.head.append(e); }
+  e.textContent = css.replace(/@import[^;]+;|@font-face\s*{[^}]*}/g, '').replace(/env\(safe-area-inset-(left|right)\)/g, `${m}px`).replace(/env\(safe-area-inset-bottom\)/g, `${b}px`);
+}
+function monta() {
+  const f = FONES[$('#qual').value], nav = $('#nav').checked, cam = $('#cam').checked, fone = $('#fone'), h = nav ? f.a - 56 : f.a, area = $('main');
+  $('#barra').hidden = !nav; $('#barra').style.display = nav ? '' : 'none';
+  fone.style.width = f.l + 'px'; fone.style.height = f.a + 'px'; fone.className = f.reto ? 'reto' : ''; quadro.style.height = h + 'px';
+  const k = Math.min((area.clientWidth - 48) / f.l, (area.clientHeight - 48) / f.a, 1.6); fone.style.transform = `translate(-50%,-50%) scale(${k})`;
+  const furo = $('#furo'); furo.hidden = !f.furo || !cam; if (f.furo) { furo.style.left = f.furo[0] + 'px'; furo.style.width = f.furo[1] + 'px'; furo.style.height = f.furo[2] + 'px'; }
+  $('#info').textContent = `Jogo em ${f.l} × ${h}, mostrado a ${Math.round(k * 100)}%`;
+  margens(cam ? f.margem || 0 : 0, f.baixo || 0);
+}
+$('form').onchange = () => { localStorage.setItem(CHAVE, JSON.stringify({ qual: $('#qual').value, nav: $('#nav').checked, cam: $('#cam').checked })); monta(); };
+addEventListener('resize', monta);
+monta(); quadro.onload = () => pedeCss.then(monta); quadro.src = 'index.html' + location.search;
+</script>
+</body>
+</html>

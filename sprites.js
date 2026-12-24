@@ -449,12 +449,14 @@ const ARTE_UNICO = {
   cinza: ['curandeira', { creme: M.trapo, ouro: BRASA, rubro: M.breu, cabeloR: NEVE }, (t, p) => { // auréola de brasa
     const [x, y] = cabeca(p, -1, -50); for (let a = 150; a <= 390; a += 8) { const [m, n] = polar(x, y, a, 14); t.linha(m, n, m, n, BRASA[2], 2); if (a % 40 < 8) { const [q, r] = polar(x, y, a, 18); t.linha(m, n, q, r, BRASA[3], 2); } } }],
 };
+// só existem na arte final (arte.js); o desenho daqui é o que aparece se ela falhar
+DESENHO.infernal = DESENHO.arcanista; DESENHO.ceifeira = DESENHO.ladina; DESENHO.carcereiro = DESENHO.guerreiro; DESENHO.carcereiro2 = DESENHO.guerreiro; DESENHO.carcereiro3 = DESENHO.guerreiro;
 for (const id in ARTE_UNICO) {
   const [base, troca, extra] = ARTE_UNICO[id];
   DESENHO[id] = (t, pose) => { const antes = { ...M }; Object.assign(M, troca); try { DESENHO[base](t, pose); } finally { Object.assign(M, antes); } extra(t, pose); };
 }
 // Elites: o desenho de um inimigo comum, maior e tingido. [base, cor]
-const ELITES = { capitao: ['esqueleto', '#d8402c'], velador: ['cultista', '#ffb020'], sineiro: ['afogado', '#d08a30'], filhote: ['sapo', '#f0d860'] }, ELITE_ESC = 1.25;
+const ELITES = { capitao: ['esqueleto', '#d8402c'], velador: ['cultista', '#ffb020'], sineiro: ['afogado', '#d08a30'], filhote: ['sapo', '#f0d860'], automor: ['automato', '#d8402c'], ultimahora: ['aprendiz', '#58b8ff'], cozinheiro: ['ferreiro', '#ffb020'], couracado: ['escoria', '#8fa8d8'] }, ELITE_ESC = 1.25;
 function tinge(im, cor, w = im.width, h = im.height, e = 1, px = 0, py = 0) { // (px, py): ponto que fica parado ao aumentar
   const c = novoCanvas(w, h), g = c.getContext('2d'), k = w / im.width, poe = () => g.drawImage(im, px * k * (1 - e), py * k * (1 - e), w * e, h * e);
   g.imageSmoothingEnabled = false; poe();
@@ -479,15 +481,15 @@ function montaSprites() {
   for (const t in R.SKINS) for (const v of R.SKINS[t].slice(1)) { SPR[v] = { ...SPR[t] }; BRANCO[v] = { ...BRANCO[t] }; } // se a arte final não carregar, fica o desenho da classe
 }
 // Arte final (arte.js): o dobro da definição, no mesmo espaço da tela. Quem ainda não tem segue desenhado por código.
-const QUADROS_ARTE = [...POSES.slice(0, 6), 'ataque', 'skill', 'hit', 'esquiva'];
+const QUADROS_ARTE = [...POSES.slice(0, 6), 'ataque', 'skill', 'hit', 'esquiva'], QUADROS_ARCO = ['puxa0', 'puxa1', 'puxa2', 'puxa3', 'solta']; // os do arco vêm no fim da folha, só no caçador
 // Chefe com arte final: quadro maior, porque o golpe alcança longe
-const QUADROS_CHEFE = ['idle0', 'idle1', 'prepara', 'ataque', 'skill', 'hit', 'esquiva'], CHEFAO = { w: 288, h: 216, x: 43, y: 12 };
+const QUADROS_CHEFE = ['idle0', 'idle1', 'prepara', 'ataque', 'skill', 'hit', 'esquiva'], CHEFAO = { w: 376, h: 282, x: 74, y: 43, esc: 1.3 }; // esc: quanto o chefe com arte final é maior que os desenhados por código
 async function carregaArte() {
   await Promise.all(Object.entries(ARTE).map(async ([tipo, src]) => {
     const im = new Image(); im.src = src; await im.decode();
     const chefe = im.height === CHEFAO.h, w = chefe ? CHEFAO.w : CEL.w * 2;
     const corta = i => { const c = novoCanvas(w, im.height); c.getContext('2d').drawImage(im, -i * c.width, 0); return c; };
-    (chefe ? QUADROS_CHEFE : QUADROS_ARTE).forEach((p, i) => {
+    (chefe ? QUADROS_CHEFE : im.width > w * 10 ? [...QUADROS_ARTE, ...QUADROS_ARCO] : QUADROS_ARTE).forEach((p, i) => {
       const c = SPR[tipo][p] = corta(i), b = BRANCO[tipo][p] = novoCanvas(c.width, c.height), g = b.getContext('2d');
       g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff4dc'; g.fillRect(0, 0, c.width, c.height);
     });
@@ -499,12 +501,21 @@ const poeSprite = (g, im, x, y) => im.width === CHEFAO.w ? g.drawImage(im, x - C
 const origem = (tipo, x, y) => [Math.round(x - (ESPELHADOS.includes(tipo) ? CEL.w - 1 - PE.x : PE.x)), Math.round(y - PE.y)];
 
 // Recorte do busto para cartas e retratos
-const _ret = {}, ROSTO = { rainha: [158, 26], astronomo: [156, 38] };
+const _ret = {}, ROSTO = { rainha: [217, 45], astronomo: [213, 60], infernal: [56, 40], ceifeira: [56, 46], carcereiro: [58, 40], carcereiro2: [58, 40], carcereiro3: [58, 40] };
 function retrato(tipo) {
   if (_ret[tipo]) return _ret[tipo];
   if (ELITES[tipo]) return _ret[tipo] = tinge(recorta(ELITES[tipo][0]), ELITES[tipo][1]).toDataURL();
   if (ARTE[tipo] && SPR[tipo].idle0.width > CEL.w) { const c = novoCanvas(72, 72), [x, y] = ROSTO[tipo] || [60, 45]; c.getContext('2d').drawImage(SPR[tipo].idle0, -x, -y); return _ret[tipo] = c.toDataURL(); }
   return _ret[tipo] = recorta(tipo).toDataURL();
+}
+// Cabecinha da ordem de ataque: [centro x, centro y, raio] da cabeça no quadro parado, em pontos da arte final.
+// Protótipo recortado do personagem; quando a arte própria chegar, basta devolver o desenho dela aqui.
+const CABECA = { infernal: [92, 73, 19], ceifeira: [97, 75, 19], carcereiro: [95, 64, 20], carcereiro2: [95, 64, 20], carcereiro3: [95, 64, 20], cacador: [92, 72, 18], alquimista: [100, 82, 18], guerreiro: [100, 66, 21], ladina: [115, 84, 17], arcanista: [98, 66, 19], curandeira: [100, 77, 18], esqueleto: [108, 85, 16], arqueiro: [115, 80, 16], cultista: [109, 76, 19], rato: [81, 138, 20], goblin: [115, 118, 22], coveiro: [92, 48, 30], bastiao: [98, 66, 24], noturna: [98, 78, 26], aurea: [102, 74, 24], alvor: [106, 58, 28], geada: [97, 66, 26], cinza: [98, 76, 26], sapo: [93, 137, 22], fatuo: [114, 102, 28], afogado: [101, 70, 18], bruxa: [100, 80, 32], rainha: [261, 66, 31], livro: [106, 100, 36], automato: [108, 73, 20], prisma: [114, 94, 34], aprendiz: [98, 84, 20], astronomo: [245, 71, 26], salamandra: [76, 126, 22], carvao: [112, 128, 34], escoria: [98, 64, 18], ferreiro: [94, 84, 24], rei: [98, 30, 28], ladina2: [101, 87, 20], alquimista2: [92, 82, 22], cacador2: [90, 75, 17], arcanista2: [102, 68, 18], curandeira2: [86, 68, 20] }, _cab = {};
+function cabecinha(tipo) {
+  if (_cab[tipo]) return _cab[tipo];
+  const [base, cor] = ELITES[tipo] || [tipo], [x, y, r] = CABECA[base] || [104, 80, 24], im = SPR[base].idle0, k = im.width > CEL.w ? 1 : 2, c = novoCanvas(r * 2 + 2, r * 2 + 2), g = c.getContext('2d');
+  g.imageSmoothingEnabled = false; g.beginPath(); g.arc(r + 1, r + 1, r + 1, 0, 7); g.clip(); g.drawImage(im, r + 1 - x, r + 1 - y, im.width * k, im.height * k);
+  return _cab[tipo] = (cor ? tinge(c, cor) : c).toDataURL();
 }
 function recorta(tipo) {
   const c = novoCanvas(36, 36), g = c.getContext('2d'), inv = ESPELHADOS.includes(tipo), y = { coveiro: 8, rato: 60, guerreiro: 23, cacador: 23, alquimista: 25, arcanista: 17, goblin: 40, sapo: 56, fatuo: 37, afogado: 22, bruxa: 24, rainha: 2, livro: 34, automato: 18, prisma: 34, aprendiz: 24, astronomo: 4, salamandra: 46, carvao: 48, escoria: 14, ferreiro: 24, rei: 0, bastiao: 20, noturna: 18, aurea: 19, alvor: 13, geada: 17, cinza: 22 }[tipo] ?? 24;
@@ -515,6 +526,12 @@ function recorta(tipo) {
 // ---------- ícones 12x12 ----------
 const COR_IC = { '#': '#f2ead2', '+': '#b9a98a', '-': '#6f6258', r: '#e0524a', R: '#8f2430', g: '#8ccf5a', G: '#3f7a3a', b: '#7ec8ff', B: '#2f68c0', y: '#ffd35a', Y: '#d07a28', p: '#b48af0', P: '#5d3f9c' };
 const ICONES = {
+  lanca: '.........###/........#++#/.......#++#./.......+##../......Y++.../.....Yy...../....Yy....../...Yy......./..Yy......../.Yy........./Yy........../Y...........',
+  foice: '..######..../.##++++##.../#++.....+#../#........+#./..........+-/..........--/.........YY./........YY../.......YY.../......YY..../.....YY...../....YY......',
+  boneco: '....yyyy..../...yyyyyy.../..YYYYYYYY../....+##+..../....+##+..../yyYYYYYYYYyy/y..YyyyyY..y/...YyyyyY.../...YyyyyY.../..y..YY..y../.....YY...../.....YY.....',
+  corrente: '.####......./#+..+#....../#.....#...../#.......#..../.#..##.#..../..##..#+##../....#+..#+#./....#.##..#./.....#.....#/......#....+#/.......#..+#./........###..',
+  dupla: '.##......##./#++#....#++#/#..#....#..#/#..######..#/#..#++++#..#/.##-----.##./.##.-----##./#..#++++#..#/#..######..#/#..#....#..#/#++#....#++#/.##......##.',
+  cadeado: '....####..../...#++++#.../..#+....+#../..#......#../..#......#../.YyyyyyyyyY./.Yyy#yyyyyY./.Yyyy--yyyY./.Yyyy--yyyY./.Yyyyy-yyyY./.YyyyyyyyyY./..YYYYYYYY..',
   missao: '............/.yyyyyyyy.../yY######Yy../.Y######Y.../..#rr###..../..#rr+++#.../..######..../..#gg###..../..#gg+++#.../..######Y.../..YyyyyyYy../...yyyyyyy..',
   espada: '..........##/.........##+/........##+./.......##+../......##+.../.....##+..../.-..#+...../.--#+....../..--......./.--.-....../--........../-...........',
   sangue: '......##..../.....##+..../....##+...../...##+.r..../..#.+.rr..../.-...rrrr.../-....rrRr.../....rrRRrr../....rrRRRr../....rrRRRr../.....rRRr.../......rr....',
@@ -548,6 +565,12 @@ const ICONES = {
   armadilha: '............/.#..#..#..#./.##.##.##.##/..+#+#+#+#../.+-......-+./+-........-+/+-..-yy-..-+/.+--yYYy--+./..#+#+#+#+../.##.##.##.##/.#..#..#..#./............',
   frasco: '....YYYY..../....-##-..../.....++...../.....++...../....+##+..../...+#..#+.../..+#gggg#+../.+#gGgggg#+./.+#gggg#g#+./.+#gGgggg#+./..+######+../............',
   tonico: '....YYYY..../....-##-..../.....++...../.....++...../....+##+..../...+#..#+.../..+#rrrr#+../.+#rRrrrr#+./.+#rrrr#r#+./.+#rRrrrr#+./..+######+../............',
+  página: '..#########./.#oooooooo##/.#o-----oo#/.#oooooooo#/.#o------o#/.#oooooooo#/.#o---ooyo#/.#oooooyyy#/.#o----oyo#/.#oooooooo#/.##########./............',
+  misterio: '....yYYy..../.....--...../....YYYY..../...YYYYYY.../..YY####YY../.YYY#YY#YYY./.YYYYYY#YYY./.YYYYY##YYY./.YYYYYYYYYY./.YYYYY##YYY./..YYYYYYYY../...YYYYYY...',
+  calice: '............/.++++++++++./.+########-./.+###+++#--./..+##++#--../...+###--.../....+#-...../.....+-...../.....+-...../.....+-...../...++##--.../..++++----..',
+  coroa: '............/.r....r....r/.y....y....y/yYy..yYy..yY/.yy..yyy.yY./.yyyyyyyyyY./.yy#yyyyyyY./.yyryybyygY./.yyyyyyyyyY./.YYYYYYYYYY./.YyyyyyyyyY./............',
+  gema: '............/...######.../..#bb##bb#../.#bbb##bbbB./#bbbb##bbbbB/bBBBBbbBBBBB/.bbbBbbBbbB./..bbbBbBbB../...bbBbBB.../....bbBB..../.....bB...../............',
+  lanterna: '.....--...../....-..-..../.....--...../...######.../..########../...-.r..-.../...-.rr.-.../...-rYYr-.../...-rYyr-.../...-rYyr-.../..########../...######...',
   corda: '....--+...../....--+...../..yyyyyy..../.yyyYyyyy.../..YYYYYYY.../.yyyyYyyy.../..YYYYYYY.../.yyYyyyyyy../..YYYYY.yy../....--+..yy./....--+...y./....--+...yY',
   perola: '............/....####..../..##yyyy##../.#yyyyyyYY#./.#y##yyyyY#./#yy##yyyyYY#/#yyyyyyyyYY#/#yyyyyyyyYY#/.#yyyyyyYY#./.#YyyyyYYY#./..##YYYY##../....####....',
   passar: '.########.../.#++++++#.../..#++++#..../...#yy#...../....##....../....##....../...#.y#...../..#..y.#..../.#.yyyy.#.../.########.../............/............',
@@ -555,6 +578,40 @@ const ICONES = {
   ferro: '............/............/....######../...#++++++-./..#++++++--./.#######+--./.#+++++#--../.#+++++#-.../.-------..../............/............/............',
   som: '............/.....#...#../....##....#./.####..#..#./.####...#.#./.####...#.#./.####..#..#./....##....#./.....#...#../............/............/............',
   mudo: '............/.....#....../....##....../.####..r..r./.####...rr../.####...rr../.####..r..r./....##....../.....#....../............/............/............',
+  // artefatos: o ícone tem o nome da peça em regras.js
+  dente: 'YY......YY../.YY....YY.../..YYYYYY..../....yy....../...####...../...####+..../...###++..../....###+..../....##++..../.....#+...../.....#+...../......-.....',
+  elmo: '...+++++..../..+#+++++.../.+#++++++-../.+#++++++-../.+++++++--../.---++---.../.-rr-+rr-.../.+--++--+.../.+++++++--../.++-+-+-+-../..+-+-+-..../...-----....',
+  rosario: '...-.-.-..../..-.....-.../.Y.......Y../.-.......-../.Y.......Y../..-.....-.../...Y.-.Y..../.....y....../.....y....../...yyyyy..../.....y....../.....y......',
+  adaga: '.....#....../....#b....../....#b....../...#bbB...../...#bbB...../...#bbB...../...#bbB...../...#bbB...../..YyyyyY..../.....-....../.....-....../.....Y......',
+  prego: '..-+++++..../.-+####++.../..-+++++..../....#+....../....#+-...../....#+....../....#+-...../....#+....../....#+....../....r+....../....rr....../.....r......',
+  cajado: '...pPPp...../..p.##.p..../..p#pp#p..../..p.pp.p..../...pPPp...../....YY....../....-Y....../...Y......../....YY....../....YY....../....Y-....../....YY......',
+  cicuta: '....YY....../....++....../....++....../...+..+...../..+....+..../..+gg.g+..../.+gGggGg+.../.+ggggGg+.../.+gGgggg+.../..+gggg+..../...++++...../......g.....',
+  avental: '..-......-../...-....-.../...YYYYYY.../...YyYYYY.../-..YYYYYY..-/.-YYYYYYYY-./..YYYYYYYY../..YY----YY../..YY-YY-YY../..YY----YY../..YYYYYYYY../...YYYYYY...',
+  amuleto: '..Y......Y../..Y......Y../...Y....Y.../....Y..Y..../.....YY...../...######.../..########../..#rr##rr#../..#rr##rr#../...##--##.../...#+#+#+.../....+#+#....',
+  aguabenta: '....####..../.....yy...../....+##+..../...+....+.../..+......+../..+bbybbb+../..+byyybb+../..+bbybbB+../..+bbybbB+../..+bbbbBB+../...+bbBB+.../....++++....',
+  estandarte: 'yyyyyyyyyyy./.-rrrrrrr-../..rrrrrrr.../..rryyyrr.../..ryyRyyr.../..rryyyrr.../..rrryrrr.../..RrryrrR.../..rrrrrrr.../..rr.rr.r.../..r..r..r.../.....R......',
+  arcopesado: '...YYY....../..#..YYY..../..#....YY.../..#.....YY../..#.....YY../..#.....-Y../..#.....-Y../..#.....YY../..#.....YY../..#....YY.../..#..YYY..../...YYY......',
+  botas: '....YYYY..../....YYYY..../#...YyYY..../##..YYYY..../###.YYYY..../.###YYYY..../..##YYYYY.../....YyYYYY../....YYYYYYY./....YYYYYYY./....-------./............',
+  mistura: '...y....r.../..r..y....../....rr..y.../...+##+...../....++....../...+..+...../..+pp.p+..../.+pPprpp+.../.+prpppP+.../.+ppPrpp+.../..+pppp+..../...++++.....',
+  lente: '...yyyyy..../..yPPPPPy.../.yPPp##PPy../.yPp#PPPPy../.yPpPPPPPy../.yPPPPPPPy../.yPPPPPpPy../..yPPPPPy.../...yyyyyY.../........YY../.........YY./..........Y.',
+  aljava: '.r..r..r..../.rr.rr.rr.../..#..#..#.../..#..#..#.../.YYYYYYYYY../.YyyyyyyyY../..YYYYYYY.../..YYyYyYY.../..YYYyYYY.../..YYyYyYY.../..YYYYYYY.../...-----....',
+  toco: '.....r....../....rr....../....ryr...../....yy....../.....-....../...#####..../..##+###+.../..#++##++.../..###+###.../.-########-./.-+++++++-../...-----....',
+  sineta: '.....--...../.....--...../.....YY...../.....yy...../....#yyY..../...#yyyyY.../...#yyyyY.../...yyyyyY.../..#yyyyyYY../..yyyyyyyY../.YYYYYYYYYY./.....++.....',
+  capuz: '....PPPP..../...PppppP.../..PpppppPP../..PppPPpPP../.PppP..PpPP./.PpP....PPP./.PpP.gg.PPP./.PpP....PPP./.PppP..PPPP./.PpppPPPPPP./..PppPPPPP../...PPPPPP...',
+  cicatriz: '.++++++++++./.+######+++./.+###r##++-./.+##r###++-./.+###r##++-./.+##rr##++-./.+###r##+--./..+#r##++-../..+##r#++-../...+##++-.../....+++-..../.....--.....',
+  cinto: '............/............/YYYYYYYYYYYY/YyYYyyyyYYyY/YYYYyYYyYYYY/YYYYyyyyYYYY/.++..++..++./+rr++gg++bb+/+rr++gg++bb+/+rR++gG++bB+/.++..++..++./............',
+  coruja: '.Y........Y./.YY......YY./.YYYYYYYYYY./YyyyYYYYyyyY/Yy##yYYy##yY/y####yy####y/y#--#yy#--#y/y#--#yy#--#y/y####yy####y/Yy##yYYy##yY/.YyyYrrYyyY./..YY.rr.YY..',
+  moeda: '....yyyy..../..yy##yyyY../.y#yyyyyyY../.y#yy--yyYY./y#yy-..-yyYY/yyyy-..-yyYY/yyyyy--yyyYY/yyyyyyyyyyYY/.yyyyyyyyYY./.yyyyyyyYYY./..yYYYYYYY../....YYYY....',
+  brasapresa: '.....--...../...------.../..-..--..-../.-..-rr-..-./.-.-ryyr-.-./.--ryyyyr--./.--ry##yr--./.-.ry##yr.-./.-.-ryyr-.-./..-.-rr-.-../...------.../.....--.....',
+  chapeu: '............/....yyyy..../...yyYyyy.../...yYyyYy.../...yyyYyy.../...RRRRRR.../.yyYyyYyyYy./yYyyYyyYyyYy/.YYyyYyyYYY./...YYYYYY.../............/............',
+  laminacurva: '...#####..../..##+++##.../.##+...+##../.#+......#+./##........#./#+........../#.........../#.....YY..../.....YrrY.../.....YrrY.../......YY..../............',
+  semente: '............/...YYYYYY.../....rrrr..../...YYYYYY.../..YYyYYYYY../.YYyYYYYYYY./.YYYYYgYYYY./.YYYYggYYYY./.YYYYgYYYYY./.YYYYYYYYYY./..YYYYYYYY../...-.-..-...',
+  grilhao: '..-......-../...######.../.-#+++++##-./..#+...+-#../.##.....-##./-#+.....-#--/.##.....-##./..#+...+-#../.-#-----##-./...######.../..-..rr..-../......r.....',
+  chaves: '....yyyy..../...y....y.../..y......y../..y......y../...y....y.../...#yyyy+.../..##.#..++../..#..#...+../..#..##..+../..##.#...++./..#..##..+../..##.....++.',
+  capuznegro: '....----..../...------.../..--------../..--------../.-##----##-./.-#r#--#r#-./.-##----##-./.----------./..--------../..---++---../...------.../....-..-....',
+  fole: 'YY......YY../.YY....YY.../..YYyyYY..../.YRRRRRRY.../.YrrrrrrY.../.YRRRRRRY.../.YrrrrrrY.../..YYyyYY..../....++....../....++..r.../....+#.ryr../.....#rryrr.',
+  oleo: '....YYYY..../....+--+..../....+--+..../...+----+.../..+------+../.+--#-----+./.+-#------+./.+--------+./.+--------+./..+------+../...++++++.../.....--.....',
+  ferrete: '..........Y./.........YY./........YY../.......++.../......++..../.....++...../..rrrr+...../.rryyrr...../.ry..yr...../.ry..yr...../.rryyrr...../..rrrr......',
 };
 const _ic = {};
 function icone(n) {

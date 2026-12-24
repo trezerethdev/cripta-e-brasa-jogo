@@ -92,7 +92,7 @@ Object.assign(DESENHO, {
     t.poli([[I - 27, -49 + Y], [I - 26, -60 + Y], [I - 16, -67 + Y], [I - 5, -60 + Y], [I - 6, -50 + Y]], P); t.linha(I - 26, -51 + Y, I - 7, -51 + Y, C[3], 2); for (const x of [-22, -15, -9]) t.poli([[I + x - 2, -61 + Y], [I + x - 1, -71 + Y], [I + x + 3, -61 + Y]], M.ouro);
   },
 });
-ESPELHADOS.push('salamandra', 'carvao', 'escoria', 'ferreiro', 'rei');
+ESPELHADOS.push('salamandra', 'carvao', 'escoria', 'ferreiro', 'rei', 'cozinheiro', 'couracado');
 
 // ---------- cenário ----------
 const R_BAS = rampa('#0b090e', '#16121a', '#231d26', '#352c35', '#4c4048', '#6a5a5e', '#8e7c78'), R_CHAPA = rampa('#0e0d14', '#1e1e2a', '#343644', '#505464', '#787e8e', '#a8aeba'), R_COBRE = rampa('#1c0c0c', '#42201a', '#743a24', '#a85c34', '#dc9058', '#f8c898');
@@ -221,6 +221,13 @@ function bigorna(g, x, y) {
     t.poli([[17, 28], [45, 28], [48, 47], [14, 47]], M.madeira); t.linha(16, 35, 46, 35, M.ferro[2], 2); t.poli([[22, 28], [26, 20], [36, 20], [40, 28]], M.chapa); t.poli([[2, 12], [14, 9], [52, 9], [52, 17], [42, 21], [20, 21], [12, 16]], M.chapa);
     t.poli([[24, 5], [46, 5], [48, 8], [24, 8]], M.brasa); t.membro(50, 2, 58, 24, 1.4, 1.4, M.madeira);
   });
+}
+function lanternaGancho(g, x, y, t) { // lanterna que não chegou a sair do palácio, num gancho de ferro
+  pintado(g, 44, 70, x - 22, y - 66, q => {
+    q.membro(12, 8, 12, 66, 2.4, 3, M.chapa); q.poli([[4, 68], [20, 68], [16, 62], [8, 62]], M.chapa); q.membro(12, 8, 30, 8, 2, 2, M.chapa); q.linha(30, 9, 30, 18, M.ferro[2]);
+    q.poli([[24, 22], [30, 17], [36, 22]], M.cobre); q.poli([[23, 23], [37, 23], [36, 41], [24, 41]], M.chapa); q.poli([[26, 25], [34, 25], [34, 38], [26, 38]], M.brasa); q.poli([[22, 41], [38, 41], [36, 45], [24, 45]], M.cobre);
+  });
+  chama(g, x + 9, y - 30, t, 3);
 }
 function cadinho(g, x, y, t) {
   pintado(g, 72, 78, x - 36, y - 74, q => {

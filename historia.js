@@ -75,7 +75,7 @@ const HISTORIA = (() => {
     abertura: { q: [
       ['O Rei levou o fogo de todas as casas. Os sinos pararam. Os mortos acordaram.', c => estrada(c, .62, () => { [.2, .5, .8].forEach((x, i) => casa(c, c.W * x, 1 - fase(c.s, .9 + i * .8, .25), 80 + (i % 2) * 6)); })],
       ['Alguém escondeu uma brasa. Hoje ela viaja com você.', c => estrada(c, .6, () => { const x = c.W * .62; c.g.drawImage(ESTR.carroca[0], Math.round(x), PES - 73); brilho(c, '#8a4a1c', 78, x - 18, PES - 22); time(c); chama(c.g, Math.round(x - 18), PES, c.T, 13); })],
-      ['Perto dela ninguém morre de vez: quem cai volta ferido.', c => estrada(c, .66, () => { const x = c.W * .62, k = fase(c.s, .8, 1); brilho(c, '#8a4a1c', Math.round(50 + k * 50), x, PES - 14); time(c, [k < 1 ? 'hit' : '']); chama(c.g, Math.round(x), PES, c.T, Math.round(9 + k * 9)); })],
+      ['Perto dela ninguém morre de vez: quem cai levanta de novo.', c => estrada(c, .66, () => { const x = c.W * .62, k = fase(c.s, .8, 1); brilho(c, '#8a4a1c', Math.round(50 + k * 50), x, PES - 14); time(c, [k < 1 ? 'hit' : '']); chama(c.g, Math.round(x), PES, c.T, Math.round(9 + k * 9)); })],
     ] },
     tumulo: { onde: 'cripta', q: [['Uma família inteira. Mãos pequenas cavaram aqui. Nenhum sino tocou.', c => masmorra(c, () => { time(c); tumulos(c); })]] },
     cripta1: { onde: 'cripta', q: [

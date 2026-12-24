@@ -100,7 +100,7 @@ Object.assign(DESENHO, {
     t.elip(I - 13, -58 + Y, 7.5, 6, M.latao); t.elip(I - 13, -58 + Y, 2.6, 2.6, M.brilho, { semLinha: 1 });
   },
 });
-ESPELHADOS.push('livro', 'automato', 'prisma', 'aprendiz', 'astronomo');
+ESPELHADOS.push('livro', 'automato', 'prisma', 'aprendiz', 'astronomo', 'automor', 'ultimahora');
 
 // ---------- cenário ----------
 const R_TORRE = rampa('#0a0916', '#141228', '#201d3e', '#322e58', '#484374', '#645f92', '#8a86b4', '#b4b2d0'), R_LATAO = rampa('#1c100c', '#3a2414', '#6a441e', '#a0702c', '#d4a046', '#f6d888');
@@ -237,6 +237,13 @@ function luneta(g, x, y) {
     t.membro(12, 48, 40, 33, 4, 5, M.latao); t.membro(40, 33, 66, 18, 6.4, 7.4, M.latao); t.membro(64, 19, 69, 16, 9, 9, M.latao); t.elip(73, 14, 3, 6.6, M.brilho); t.linha(30, 33, 35, 42, M.latao[0]); t.linha(50, 21, 56, 32, M.latao[0]);
   });
   g.globalCompositeOperation = 'lighter'; poeLuz(g, '#1c4a78', 24, x + 33, y - 52); g.globalCompositeOperation = 'source-over';
+}
+function pulpito(g, x, y) { // livro aberto num púlpito, com a página da conta solta por cima
+  pintado(g, 50, 60, x - 25, y - 56, t => {
+    t.poli([[12, 58], [38, 58], [34, 51], [16, 51]], M.madeira); t.membro(25, 26, 25, 52, 4, 5, M.madeira); t.poli([[4, 24], [46, 24], [42, 31], [8, 31]], M.madeira);
+    t.poli([[5, 15], [25, 20], [25, 26], [5, 22]], M.creme); t.poli([[45, 15], [25, 20], [25, 26], [45, 22]], M.creme); t.linha(25, 19, 25, 26, M.creme[0]); for (const k of [0, 3]) { t.linha(9, 18 + k, 21, 20 + k, M.creme[1]); t.linha(29, 20 + k, 41, 18 + k, M.creme[1]); }
+    t.poli([[19, 2], [32, 4], [30, 15], [17, 13]], M.creme); t.linha(21, 6, 29, 7, M.rubro[2]); t.linha(20, 9, 28, 10, M.creme[1]);
+  });
 }
 function relogioParado(g, x, y, t) {
   pintado(g, 44, 84, x - 22, y - 80, q => {
